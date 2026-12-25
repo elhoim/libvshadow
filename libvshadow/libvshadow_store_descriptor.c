@@ -2439,7 +2439,7 @@ int libvshadow_store_descriptor_get_block_range_at_offset(
 
 				bit_count = 32;
 
-				while( overlay_block_offset < offset )
+				while( ( overlay_block_offset + 512 ) <= offset )
 				{
 					overlay_bitmap >>= 1;
 
@@ -2496,6 +2496,9 @@ int libvshadow_store_descriptor_get_block_range_at_offset(
 						}
 					}
 				}
+				/* The block size is a number of sectors, correct it for an offset that is not the start of a sector
+				 */
+				safe_block_size -= relative_block_offset % 512;
 			}
 		}
 		safe_block_descriptor_offset += relative_block_offset;

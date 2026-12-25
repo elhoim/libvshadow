@@ -1738,11 +1738,13 @@ int vshadow_test_store_descriptor_read_and_query(
 	 * 0x0c000: store1 data block for forwarded block (filled with 0x44)
 	 * 0x10000: store0 bitmap block (bits 0,1 set and last bit set for trailing-run test)
 	 * 0x14000: store0 previous bitmap block (bit 0 set)
-	 * 0x18000: store0 block list (direct @0x04000, overlay @0x08000, forwarder @0x0c000 -> 0x10000)
+	 * 0x18000: store0 block list (direct @0x04000, overlay @0x08000, forwarder @0x0c000 -> 0x10000, overlay @0x30000 -> data @0x2c000)
 	 * 0x1c000: store0 block range list (1 valid entry)
 	 * 0x20000: store1 bitmap block (bit 5 set -> offset 0x14000 zero-filled when in both bitmaps!)
 	 * 0x24000: store1 previous bitmap block (bit 5 set)
 	 * 0x28000: store1 block list (direct @0x10000 -> data @0x0c000, plus base @0x18000)
+	 * 0x2c000: store0 data block for overlay of 0x30000 (filled with 0x66)
+	 * 0x30000: base volume data of overlay (filled with 0x77)
 	 */
 	volume_data = (uint8_t *) memory_allocate(
 	                           volume_data_size );
@@ -1771,6 +1773,14 @@ int vshadow_test_store_descriptor_read_and_query(
 	memory_set(
 	 &( volume_data[ 0x0c000 ] ),
 	 0x44,
+	 0x4000 );
+	memory_set(
+	 &( volume_data[ 0x2c000 ] ),
+	 0x66,
+	 0x4000 );
+	memory_set(
+	 &( volume_data[ 0x30000 ] ),
+	 0x77,
 	 0x4000 );
 
 	/* store0 bitmap at 0x10000: bit 0 (offset 0x00000), bit 1 (0x04000), and last bit of block
@@ -1840,6 +1850,24 @@ int vshadow_test_store_descriptor_read_and_query(
 	byte_stream_copy_from_uint32_little_endian(
 	 &( volume_data[ 0x18000 + 192 + 24 ] ),
 	 LIBVSHADOW_BLOCK_FLAG_IS_FORWARDER );
+
+	/* Entry 3 (offset 224): overlay block orig=0x30000, rel=0x2c000, off=0x2c000, flags=2 (IS_OVERLAY), bitmap=0x00000005 (sectors 0 & 2)
+	 */
+	byte_stream_copy_from_uint64_little_endian(
+	 &( volume_data[ 0x18000 + 224 + 0 ] ),
+	 0x30000ULL );
+	byte_stream_copy_from_uint64_little_endian(
+	 &( volume_data[ 0x18000 + 224 + 8 ] ),
+	 0x2c000ULL );
+	byte_stream_copy_from_uint64_little_endian(
+	 &( volume_data[ 0x18000 + 224 + 16 ] ),
+	 0x2c000ULL );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( volume_data[ 0x18000 + 224 + 24 ] ),
+	 LIBVSHADOW_BLOCK_FLAG_IS_OVERLAY );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( volume_data[ 0x18000 + 224 + 28 ] ),
+	 0x00000005UL );
 
 	/* store0 block range list at 0x1c000
 	 */
@@ -1980,7 +2008,7 @@ int vshadow_test_store_descriptor_read_and_query(
 	VSHADOW_TEST_ASSERT_EQUAL_INT(
 	 "number_of_blocks",
 	 number_of_blocks,
-	 3 );
+	 4 );
 
 	VSHADOW_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -2070,6 +2098,90 @@ int vshadow_test_store_descriptor_read_and_query(
 	 "read_buffer[1024]",
 	 read_buffer[ 1024 ],
 	 (uint8_t) 0x33 );
+
+	/* Test read_buffer: overlay block with an offset that is not the start of a sector
+	 */
+	read_count = libvshadow_store_descriptor_read_buffer(
+	              store_descriptor,
+	              io_handle,
+	              file_io_handle,
+	              read_buffer,
+	              1536,
+	              0x30000 + 100,
+	              0,
+	              &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 1536 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+	 "read_buffer[0]",
+	 read_buffer[ 0 ],
+	 (uint8_t) 0x66 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+	 "read_buffer[411]",
+	 read_buffer[ 411 ],
+	 (uint8_t) 0x66 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+	 "read_buffer[412]",
+	 read_buffer[ 412 ],
+	 (uint8_t) 0x77 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+	 "read_buffer[923]",
+	 read_buffer[ 923 ],
+	 (uint8_t) 0x77 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+	 "read_buffer[924]",
+	 read_buffer[ 924 ],
+	 (uint8_t) 0x66 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+	 "read_buffer[1435]",
+	 read_buffer[ 1435 ],
+	 (uint8_t) 0x66 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+	 "read_buffer[1436]",
+	 read_buffer[ 1436 ],
+	 (uint8_t) 0x77 );
+
+	/* Test read_buffer: overlay block with an offset in the last sector
+	 */
+	read_count = libvshadow_store_descriptor_read_buffer(
+	              store_descriptor,
+	              io_handle,
+	              file_io_handle,
+	              read_buffer,
+	              512,
+	              0x33e00 + 100,
+	              0,
+	              &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 512 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+	 "read_buffer[0]",
+	 read_buffer[ 0 ],
+	 (uint8_t) 0x77 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+	 "read_buffer[411]",
+	 read_buffer[ 411 ],
+	 (uint8_t) 0x77 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+	 "read_buffer[412]",
+	 read_buffer[ 412 ],
+	 (uint8_t) 0x00 );
 
 	/* Test read_buffer: overlay block with non-active store index (skips overlay)
 	 */
