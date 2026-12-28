@@ -39,7 +39,7 @@
 #include "libvshadow_volume.h"
 
 /* Creates a volume
- * ake sure the value volume is referencing, is set to NULL
+ * Make sure the value volume is referencing, is set to NULL
  * Returns 1 if successful or -1 on error
  */
 int libvshadow_volume_initialize(

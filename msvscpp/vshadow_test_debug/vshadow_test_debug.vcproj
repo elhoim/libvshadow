@@ -198,11 +198,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\tests\vshadow_test_libfguid.h"
+				RelativePath="..\..\tests\vshadow_test_libfdatetime.h"
 				>
 			</File>
 			<File
-				RelativePath="..\..\tests\vshadow_test_libfdatetime.h"
+				RelativePath="..\..\tests\vshadow_test_libfguid.h"
 				>
 			</File>
 			<File

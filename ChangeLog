@@ -25,7 +25,7 @@ API:
 * is open
 * finish store close function
 
-Error tollerance:
+Error tolerance:
 * add support for catalog entry 3 defined before 2
 
 Format:

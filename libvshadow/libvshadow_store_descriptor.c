@@ -43,7 +43,7 @@
 #include "vshadow_store.h"
 
 /* Creates a store descriptor
- * ake sure the value store_descriptor is referencing, is set to NULL
+ * Make sure the value store_descriptor is referencing, is set to NULL
  * Returns 1 if successful or -1 on error
  */
 int libvshadow_store_descriptor_initialize(
