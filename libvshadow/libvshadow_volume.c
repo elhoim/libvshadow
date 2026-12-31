@@ -290,7 +290,8 @@ int libvshadow_volume_signal_abort(
 
 		return( -1 );
 	}
-/* TODO multi-threading ? */
+	/* TODO multi-threading ?
+	 */
 	internal_volume->io_handle->abort = 1;
 
 	return( 1 );

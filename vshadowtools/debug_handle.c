@@ -680,7 +680,7 @@ int debug_handle_test_read(
 				 function,
 				 store_index );
 
-				return( -1 );
+				goto on_error;
 			}
 			while( (size64_t) volume_offset < volume_size )
 			{

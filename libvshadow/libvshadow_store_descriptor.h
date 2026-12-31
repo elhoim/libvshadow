@@ -222,6 +222,14 @@ int libvshadow_store_descriptor_read_block_descriptors(
      libbfio_handle_t *file_io_handle,
      libcerror_error_t **error );
 
+int libvshadow_store_descriptor_get_reverse_block_range_at_offset(
+     libvshadow_store_descriptor_t *store_descriptor,
+     off64_t offset,
+     int *in_reverse_block_descriptor_list,
+     int *in_current_bitmap,
+     int *in_previous_bitmap,
+     libcerror_error_t **error );
+
 ssize_t libvshadow_store_descriptor_read_buffer(
          libvshadow_store_descriptor_t *store_descriptor,
          libvshadow_io_handle_t *io_handle,

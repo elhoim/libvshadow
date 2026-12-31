@@ -218,7 +218,12 @@ int mount_handle_initialize(
 		 "%s: unable to clear mount handle.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *mount_handle );
+
+		*mount_handle = NULL;
+
+		return( -1 );
 	}
 	if( mount_file_system_initialize(
 	     &( ( *mount_handle )->file_system ),
@@ -531,7 +536,7 @@ int mount_handle_open(
 		 "%s: unable to determine if volume has a VSS signature.",
 		 function );
 
-		return( -1 );
+		goto on_error;
 	}
 	else if( result != 0 )
 	{
@@ -618,8 +623,36 @@ int mount_handle_open(
 			vshadow_store = NULL;
 		}
 		mount_handle->file_io_handle = file_io_handle;
+
+		return( 1 );
 	}
-	return( 1 );
+	if( libvshadow_volume_free(
+	     &vshadow_volume,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+		 "%s: unable to free volume.",
+		 function );
+
+		goto on_error;
+	}
+	if( libbfio_handle_free(
+	     &file_io_handle,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+		 "%s: unable to free file IO handle.",
+		 function );
+
+		goto on_error;
+	}
+	return( 0 );
 
 on_error:
 	if( vshadow_store != NULL )
@@ -701,7 +734,8 @@ int mount_handle_close(
 
 			goto on_error;
 		}
-/* TODO remove vshadow_store from file system */
+		/* TODO remove vshadow_store from file system
+		 */
 
 		if( libvshadow_store_free(
 		     &vshadow_store,

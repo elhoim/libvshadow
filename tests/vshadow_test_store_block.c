@@ -324,6 +324,7 @@ int vshadow_test_store_block_read(
 	libbfio_handle_t *file_io_handle      = NULL;
 	libcerror_error_t *error              = NULL;
 	libvshadow_store_block_t *store_block = NULL;
+	uint8_t *saved_data                   = NULL;
 	int result                            = 0;
 
 	/* Initialize test
@@ -345,7 +346,8 @@ int vshadow_test_store_block_read(
 	 "error",
 	 error );
 
-/* TODO allocate a 16k buffer and copy the header data */
+	/* TODO allocate a 16k buffer and copy the header data
+	 */
 	result = libbfio_memory_range_set(
 	          file_io_handle,
 	          vshadow_test_store_block_header_data,
@@ -470,31 +472,28 @@ int vshadow_test_store_block_read(
 
 	/* Test error case where store_block->data is NULL
 	 */
-	{
-		uint8_t *saved_data = store_block->data;
+	saved_data        = store_block->data;
+	store_block->data = NULL;
 
-		store_block->data = NULL;
+	result = libvshadow_store_block_read(
+	          store_block,
+	          file_io_handle,
+	          0,
+	          &error );
 
-		result = libvshadow_store_block_read(
-		          store_block,
-		          file_io_handle,
-		          0,
-		          &error );
+	store_block->data = saved_data;
 
-		store_block->data = saved_data;
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
 
-		VSHADOW_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
 
-		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
-
-		libcerror_error_free(
-		 &error );
-	}
+	libcerror_error_free(
+	 &error );
 	/* Test error case where store block header is invalid
 	 */
 	result = libbfio_handle_close(
@@ -635,8 +634,11 @@ on_error:
 int vshadow_test_store_block_read_header_data(
      void )
 {
+	uint8_t unsupported_version_data[ 128 ];
+
 	libcerror_error_t *error              = NULL;
 	libvshadow_store_block_t *store_block = NULL;
+	void *memcpy_result                   = NULL;
 	int result                            = 0;
 
 	/* Initialize test
@@ -772,34 +774,34 @@ int vshadow_test_store_block_read_header_data(
 
 	/* Test error case where the version is unsupported
 	 */
-	{
-		uint8_t unsupported_version_data[ 128 ];
+	memcpy_result = memory_copy(
+	                 unsupported_version_data,
+	                 vshadow_test_store_block_header_data,
+	                 128 );
 
-		memory_copy(
-		 unsupported_version_data,
-		 vshadow_test_store_block_header_data,
-		 128 );
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 
-		unsupported_version_data[ 16 ] = 0x02;
+	unsupported_version_data[ 16 ] = 0x02;
 
-		result = libvshadow_store_block_read_header_data(
-		          store_block,
-		          unsupported_version_data,
-		          128,
-		          &error );
+	result = libvshadow_store_block_read_header_data(
+	          store_block,
+	          unsupported_version_data,
+	          128,
+	          &error );
 
-		VSHADOW_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 -1 );
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
 
-		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
-		 "error",
-		 error );
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
 
-		libcerror_error_free(
-		 &error );
-	}
+	libcerror_error_free(
+	 &error );
 
 	/* Clean up
 	 */
@@ -881,6 +883,6 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
+#endif
 }
 

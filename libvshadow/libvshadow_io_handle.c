@@ -102,7 +102,12 @@ int libvshadow_io_handle_initialize(
 		 "%s: unable to clear IO handle.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *io_handle );
+
+		*io_handle = NULL;
+
+		return( -1 );
 	}
 	( *io_handle )->block_size = 0x4000;
 
@@ -712,11 +717,11 @@ int libvshadow_io_handle_read_catalog(
 			goto on_error;
 		}
 		read_count = libbfio_handle_read_buffer_at_offset(
-			      file_io_handle,
-			      catalog_block_data,
-			      io_handle->block_size,
-			      file_offset,
-			      error );
+		              file_io_handle,
+		              catalog_block_data,
+		              io_handle->block_size,
+		              file_offset,
+		              error );
 
 		if( read_count != (ssize_t) io_handle->block_size )
 		{
@@ -853,7 +858,8 @@ int libvshadow_io_handle_read_catalog(
 						goto on_error;
 					}
 				}
-/* TODO look for the last store descriptor ? */
+				/* TODO look for the last store descriptor ?
+				 */
 				if( last_store_descriptor != NULL )
 				{
 					last_store_descriptor->store_block_list_offset       = store_descriptor->store_block_list_offset;

@@ -134,10 +134,10 @@ void vshadowtools_output_version_fprint(
 	{
 		return;
 	}
-        fprintf(
+	fprintf(
 	 stream,
 	 "%s %s\n\n",
-         program,
+	 program,
 	 LIBVSHADOW_VERSION_STRING );
 }
 
@@ -155,10 +155,10 @@ void vshadowtools_output_version_detailed_fprint(
 	{
 		return;
 	}
-        fprintf(
+	fprintf(
 	 stream,
 	 "%s %s (libvshadow %s",
-         program,
+	 program,
 	 LIBVSHADOW_VERSION_STRING,
 	 LIBVSHADOW_VERSION_STRING );
 
@@ -209,7 +209,7 @@ void vshadowtools_output_version_detailed_fprint(
 	 ", libfguid %s",
 	 LIBFGUID_VERSION_STRING );
 
-        fprintf(
+	fprintf(
 	 stream,
 	 ")\n\n" );
 }

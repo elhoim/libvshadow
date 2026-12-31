@@ -651,6 +651,8 @@ int vshadow_test_io_handle_read_volume_header_data(
 
 	libcerror_error_t *error          = NULL;
 	libvshadow_io_handle_t *io_handle = NULL;
+	void *memcpy_result               = NULL;
+	void *memset_result               = NULL;
 	off64_t catalog_offset            = 0;
 	int result                        = 0;
 
@@ -673,15 +675,23 @@ int vshadow_test_io_handle_read_volume_header_data(
 	 "error",
 	 error );
 
-	memory_set(
-	 header_data,
-	 0,
-	 512 );
+	memset_result = memory_set(
+	                 header_data,
+	                 0,
+	                 512 );
 
-	memory_copy(
-	 header_data,
-	 vshadow_vss_identifier,
-	 16 );
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	memcpy_result = memory_copy(
+	                 header_data,
+	                 vshadow_vss_identifier,
+	                 16 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 
 	byte_stream_copy_from_uint32_little_endian(
 	 &( header_data[ 16 ] ),
@@ -959,6 +969,8 @@ int vshadow_test_io_handle_read_volume_header(
 	libbfio_handle_t *file_io_handle  = NULL;
 	libcerror_error_t *error          = NULL;
 	libvshadow_io_handle_t *io_handle = NULL;
+	void *memcpy_result               = NULL;
+	void *memset_result               = NULL;
 	off64_t catalog_offset            = 0;
 	int result                        = 0;
 
@@ -981,15 +993,23 @@ int vshadow_test_io_handle_read_volume_header(
 	 "error",
 	 error );
 
-	memory_set(
-	 header_data,
-	 0,
-	 512 );
+	memset_result = memory_set(
+	                 header_data,
+	                 0,
+	                 512 );
 
-	memory_copy(
-	 header_data,
-	 vshadow_vss_identifier,
-	 16 );
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	memcpy_result = memory_copy(
+	                 header_data,
+	                 vshadow_vss_identifier,
+	                 16 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 
 	byte_stream_copy_from_uint32_little_endian(
 	 &( header_data[ 16 ] ),
@@ -1236,6 +1256,8 @@ int vshadow_test_io_handle_read_catalog_header_data(
 
 	libcerror_error_t *error          = NULL;
 	libvshadow_io_handle_t *io_handle = NULL;
+	void *memcpy_result               = NULL;
+	void *memset_result               = NULL;
 	off64_t next_offset               = 0;
 	int result                        = 0;
 
@@ -1258,15 +1280,23 @@ int vshadow_test_io_handle_read_catalog_header_data(
 	 "error",
 	 error );
 
-	memory_set(
-	 header_data,
-	 0,
-	 128 );
+	memset_result = memory_set(
+	                 header_data,
+	                 0,
+	                 128 );
 
-	memory_copy(
-	 header_data,
-	 vshadow_vss_identifier,
-	 16 );
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	memcpy_result = memory_copy(
+	                 header_data,
+	                 vshadow_vss_identifier,
+	                 16 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 
 	byte_stream_copy_from_uint32_little_endian(
 	 &( header_data[ 16 ] ),
@@ -1553,6 +1583,8 @@ int vshadow_test_io_handle_read_catalog(
 	libcerror_error_t *error                  = NULL;
 	libvshadow_io_handle_t *io_handle         = NULL;
 	uint8_t *catalog_data                     = NULL;
+	void *memcpy_result                       = NULL;
+	void *memset_result                       = NULL;
 	size64_t volume_size                      = 0;
 	int number_of_entries                     = 0;
 	int result                                = 0;
@@ -1566,17 +1598,25 @@ int vshadow_test_io_handle_read_catalog(
 	 "catalog_data",
 	 catalog_data );
 
-	memory_set(
-	 catalog_data,
-	 0,
-	 0x8000 );
+	memset_result = memory_set(
+	                 catalog_data,
+	                 0,
+	                 0x8000 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
 
 	/* Block 0 header at offset 0 -> next_offset = 0x4000
 	 */
-	memory_copy(
-	 catalog_data,
-	 vshadow_vss_identifier,
-	 16 );
+	memcpy_result = memory_copy(
+	                 catalog_data,
+	                 vshadow_vss_identifier,
+	                 16 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	byte_stream_copy_from_uint32_little_endian(
 	 &( catalog_data[ 16 ] ),
 	 1 );
@@ -1634,10 +1674,14 @@ int vshadow_test_io_handle_read_catalog(
 
 	/* Block 1 header at offset 0x4000 -> next_offset = 0
 	 */
-	memory_copy(
-	 &( catalog_data[ 0x4000 ] ),
-	 vshadow_vss_identifier,
-	 16 );
+	memcpy_result = memory_copy(
+	                 &( catalog_data[ 0x4000 ] ),
+	                 vshadow_vss_identifier,
+	                 16 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	byte_stream_copy_from_uint32_little_endian(
 	 &( catalog_data[ 0x4000 + 16 ] ),
 	 1 );
@@ -2167,6 +2211,6 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
+#endif
 }
 

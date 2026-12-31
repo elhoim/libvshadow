@@ -238,6 +238,10 @@ m4_define([AT_SETUP],
 
 SETUP_HELPER_FUNCTIONS
 
+RUN_TEST_BINARIES(
+  [SKIP_TOOLS_TESTS],
+  [tools_byte_size_string tools_debug_handle tools_getopt tools_info_handle tools_mount_file_entry tools_mount_file_system tools_mount_handle tools_output tools_signal])
+
 RUN_TEST_VSHADOWTOOL_AND_COMPARE_STDOUT(
   [vshadowinfo],
   [vshadowinfo],
@@ -247,7 +251,7 @@ RUN_TEST_VSHADOWTOOL_AND_COMPARE_STDOUT(
 dnl Tests the error paths of the tools main functions.
 m4_foreach_w(
   [tool_name],
-  [vshadowinfo],
+  [vshadowdebug vshadowinfo vshadowmount],
   [AT_SETUP([tool_name with invalid option])
 
   AT_SKIP_IF(
@@ -263,7 +267,7 @@ m4_foreach_w(
 
 m4_foreach_w(
   [tool_name],
-  [vshadowinfo],
+  [vshadowdebug vshadowinfo vshadowmount],
   [AT_SETUP([tool_name without source])
 
   AT_SKIP_IF(
@@ -279,7 +283,7 @@ m4_foreach_w(
 
 m4_foreach_w(
   [tool_name],
-  [vshadowinfo],
+  [vshadowdebug vshadowinfo],
   [AT_SETUP([tool_name with missing source])
 
   AT_SKIP_IF(
@@ -298,7 +302,7 @@ m4_foreach_w(
 dnl Tests the tools help, version and verbose options.
 m4_foreach_w(
   [tool_name],
-  [vshadowinfo],
+  [vshadowdebug vshadowinfo vshadowmount],
   [AT_SETUP([tool_name with help option])
 
   AT_SKIP_IF(
@@ -314,7 +318,7 @@ m4_foreach_w(
 
 m4_foreach_w(
   [tool_name],
-  [vshadowinfo],
+  [vshadowdebug vshadowinfo vshadowmount],
   [AT_SETUP([tool_name with version option])
 
   AT_SKIP_IF(
@@ -330,7 +334,7 @@ m4_foreach_w(
 
 m4_foreach_w(
   [tool_name],
-  [vshadowinfo],
+  [vshadowdebug vshadowinfo vshadowmount],
   [AT_SETUP([tool_name with verbose option and no source])
 
   AT_SKIP_IF(

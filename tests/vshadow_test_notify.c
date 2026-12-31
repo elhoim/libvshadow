@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "vshadow_test_function_hooks.h"
 #include "vshadow_test_libcerror.h"
 #include "vshadow_test_libvshadow.h"
 #include "vshadow_test_macros.h"
@@ -70,9 +71,60 @@ int vshadow_test_notify_set_stream(
 	 "error",
 	 error );
 
+#if defined( VSHADOW_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_set failure */
+	result = libvshadow_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSHADOW_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vshadow_test_fclose_attempts_before_fail = 0;
+
+	result = libvshadow_notify_set_stream(
+	          NULL,
+	          &error );
+
+	if( vshadow_test_fclose_attempts_before_fail != -1 )
+	{
+		vshadow_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
+	 */
+	result = libvshadow_notify_stream_close(
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSHADOW_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( VSHADOW_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -175,9 +227,59 @@ int vshadow_test_notify_stream_close(
 	 "error",
 	 error );
 
+#if defined( VSHADOW_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_close failure */
+	result = libvshadow_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSHADOW_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vshadow_test_fclose_attempts_before_fail = 0;
+
+	result = libvshadow_notify_stream_close(
+	          &error );
+
+	if( vshadow_test_fclose_attempts_before_fail != -1 )
+	{
+		vshadow_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
+	 */
+	result = libvshadow_notify_stream_close(
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSHADOW_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( VSHADOW_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 

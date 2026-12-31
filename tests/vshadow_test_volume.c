@@ -1844,25 +1844,37 @@ on_error:
 #if defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT )
 
 /* Helper to populate a valid 512-byte NTFS volume header buffer
+ * Returns 1 if successful or 0 if not
  */
-static void vshadow_test_volume_fill_ntfs_header(
-             uint8_t *header_data,
-             uint16_t bytes_per_sector,
-             uint8_t sectors_per_cluster,
-             uint64_t total_sectors,
-             uint32_t mft_entry_size,
-             uint32_t index_entry_size )
+static int vshadow_test_volume_fill_ntfs_header(
+            uint8_t *header_data,
+            uint16_t bytes_per_sector,
+            uint8_t sectors_per_cluster,
+            uint64_t total_sectors,
+            uint32_t mft_entry_size,
+            uint32_t index_entry_size )
 {
-	memory_set(
-	 header_data,
-	 0,
-	 512 );
+	void *memcpy_result = NULL;
+	void *memset_result = NULL;
 
-	memory_copy(
-	 &( header_data[ 3 ] ),
-	 "NTFS    ",
-	 8 );
+	memset_result = memory_set(
+	                 header_data,
+	                 0,
+	                 512 );
 
+	if( memset_result == NULL )
+	{
+		return( 0 );
+	}
+	memcpy_result = memory_copy(
+	                 &( header_data[ 3 ] ),
+	                 "NTFS    ",
+	                 8 );
+
+	if( memcpy_result == NULL )
+	{
+		return( 0 );
+	}
 	byte_stream_copy_from_uint16_little_endian(
 	 &( header_data[ 11 ] ),
 	 bytes_per_sector );
@@ -1883,6 +1895,8 @@ static void vshadow_test_volume_fill_ntfs_header(
 
 	header_data[ 510 ] = 0x55;
 	header_data[ 511 ] = 0xaa;
+
+	return( 1 );
 }
 
 /* Tests the libvshadow_ntfs_volume_header functions
@@ -2750,8 +2764,14 @@ int vshadow_test_volume_open_read(
 	libvshadow_internal_volume_t *internal_volume = NULL;
 	libvshadow_volume_t *volume                   = NULL;
 	uint8_t *volume_data                          = NULL;
+	void *memcpy_result                           = NULL;
+	void *memset_result                           = NULL;
 	size_t volume_data_size                       = 0x10000;
 	int result                                    = 0;
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+	int test_number                               = 0;
+#endif
 
 	volume_data = (uint8_t *) memory_allocate(
 	                           volume_data_size );
@@ -2760,35 +2780,53 @@ int vshadow_test_volume_open_read(
 	 "volume_data",
 	 volume_data );
 
-	memory_set(
-	 volume_data,
-	 0,
-	 volume_data_size );
+	memset_result = memory_set(
+	                 volume_data,
+	                 0,
+	                 volume_data_size );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
 
 	/* Primary NTFS header at 0, backup NTFS header at 0xfe00 (total_sectors = 127 -> volume_size = 0x10000)
 	 */
-	vshadow_test_volume_fill_ntfs_header(
-	 volume_data,
-	 512,
-	 8,
-	 127,
-	 246,
+	result = vshadow_test_volume_fill_ntfs_header(
+	          volume_data,
+	          512,
+	          8,
+	          127,
+	          246,
+	          1 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
 	 1 );
 
-	vshadow_test_volume_fill_ntfs_header(
-	 &( volume_data[ 0xfe00 ] ),
-	 512,
-	 8,
-	 127,
-	 246,
+	result = vshadow_test_volume_fill_ntfs_header(
+	          &( volume_data[ 0xfe00 ] ),
+	          512,
+	          8,
+	          127,
+	          246,
+	          1 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
 	 1 );
 
 	/* Valid VSS volume header at 0x1e00 with catalog_offset = 0
 	 */
-	memory_copy(
-	 &( volume_data[ 0x1e00 ] ),
-	 vshadow_vss_identifier,
-	 16 );
+	memcpy_result = memory_copy(
+	                 &( volume_data[ 0x1e00 ] ),
+	                 vshadow_vss_identifier,
+	                 16 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	byte_stream_copy_from_uint32_little_endian(
 	 &( volume_data[ 0x1e00 + 16 ] ),
 	 1 );
@@ -3048,6 +3086,186 @@ int vshadow_test_volume_open_read(
 
 	libcerror_error_free(
 	 &error );
+
+	/* Valid catalog at 0x4000 with 1 store descriptor whose store_header_offset points to invalid data (0x8000)
+	 */
+	memcpy_result = memory_copy(
+	                 &( volume_data[ 0x4000 ] ),
+	                 vshadow_vss_identifier,
+	                 16 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( volume_data[ 0x4000 + 16 ] ),
+	 1 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( volume_data[ 0x4000 + 20 ] ),
+	 LIBVSHADOW_RECORD_TYPE_CATALOG );
+	/* Entry 0 (offset 0x4080): type 2 store descriptor
+	 */
+	byte_stream_copy_from_uint64_little_endian(
+	 &( volume_data[ 0x4080 ] ),
+	 2ULL );
+	byte_stream_copy_from_uint64_little_endian(
+	 &( volume_data[ 0x4080 + 8 ] ),
+	 (uint64_t) volume_data_size );
+	volume_data[ 0x4080 + 16 ] = 0x11;
+	byte_stream_copy_from_uint64_little_endian(
+	 &( volume_data[ 0x4080 + 48 ] ),
+	 100ULL );
+	/* Entry 1 (offset 0x4100): type 3 store descriptor pointing store_header_offset to 0x8000 (invalid)
+	 */
+	byte_stream_copy_from_uint64_little_endian(
+	 &( volume_data[ 0x4100 ] ),
+	 3ULL );
+	byte_stream_copy_from_uint64_little_endian(
+	 &( volume_data[ 0x4100 + 8 ] ),
+	 0x8000ULL );
+	volume_data[ 0x4100 + 16 ] = 0x11;
+	byte_stream_copy_from_uint64_little_endian(
+	 &( volume_data[ 0x4100 + 32 ] ),
+	 0x8000ULL );
+
+	result = libvshadow_volume_open_read(
+	          internal_volume,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Now populate valid store header at 0x8000 and re-test open_read succeeding
+	 */
+	memcpy_result = memory_copy(
+	                 &( volume_data[ 0x8000 ] ),
+	                 vshadow_vss_identifier,
+	                 16 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( volume_data[ 0x8000 + 16 ] ),
+	 1 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( volume_data[ 0x8000 + 20 ] ),
+	 LIBVSHADOW_RECORD_TYPE_STORE_HEADER );
+
+	result = libvshadow_volume_open_read(
+	          internal_volume,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSHADOW_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case where internal_volume->io_handle is NULL
+	 */
+	result = libvshadow_io_handle_free(
+	          &( internal_volume->io_handle ),
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_volume_signal_abort(
+	          volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_volume_open_read(
+	          internal_volume,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_volume_open_read_ntfs_volume_headers(
+	          internal_volume,
+	          NULL,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+	for( test_number = 0;
+	     test_number < 4;
+	     test_number++ )
+	{
+		vshadow_test_malloc_attempts_before_fail = test_number;
+
+		result = libvshadow_volume_open_read_ntfs_volume_headers(
+		          internal_volume,
+		          file_io_handle,
+		          &error );
+
+		if( vshadow_test_malloc_attempts_before_fail != -1 )
+		{
+			vshadow_test_malloc_attempts_before_fail = -1;
+
+			break;
+		}
+		else
+		{
+			VSHADOW_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_VSHADOW_TEST_MEMORY ) */
+
+	result = libvshadow_io_handle_initialize(
+	          &( internal_volume->io_handle ),
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
 
 	/* Clean up
 	 */
@@ -3350,12 +3568,6 @@ int main(
 		 "libvshadow_volume_signal_abort",
 		 vshadow_test_volume_signal_abort,
 		 volume );
-
-#if defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT )
-
-		/* TODO: add tests for libvshadow_volume_open_read */
-
-#endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
 
 		VSHADOW_TEST_RUN_WITH_ARGS(
 		 "libvshadow_volume_get_size",

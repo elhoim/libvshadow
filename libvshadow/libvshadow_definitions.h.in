@@ -51,16 +51,19 @@
 enum LIBVSHADOW_ACCESS_FLAGS
 {
 	LIBVSHADOW_ACCESS_FLAG_READ					= 0x01,
-/* Reserved: not supported yet */
+	/* Reserved: not supported yet
+	 */
 	LIBVSHADOW_ACCESS_FLAG_WRITE					= 0x02
 };
 
 /* The file access macros
  */
 #define LIBVSHADOW_OPEN_READ						( LIBVSHADOW_ACCESS_FLAG_READ )
-/* Reserved: not supported yet */
+/* Reserved: not supported yet
+ */
 #define LIBVSHADOW_OPEN_WRITE						( LIBVSHADOW_ACCESS_FLAG_WRITE )
-/* Reserved: not supported yet */
+/* Reserved: not supported yet
+ */
 #define LIBVSHADOW_OPEN_READ_WRITE					( LIBVSHADOW_ACCESS_FLAG_READ | LIBVSHADOW_ACCESS_FLAG_WRITE )
 
 /* The block flags
@@ -83,7 +86,7 @@ enum LIBVSHADOW_RECORD_TYPES
 	LIBVSHADOW_RECORD_TYPE_STORE_INDEX				= 0x03,
 	LIBVSHADOW_RECORD_TYPE_STORE_HEADER				= 0x04,
 	LIBVSHADOW_RECORD_TYPE_STORE_BLOCK_RANGE			= 0x05,
-	LIBVSHADOW_RECORD_TYPE_STORE_BITMAP				= 0x06,
+	LIBVSHADOW_RECORD_TYPE_STORE_BITMAP				= 0x06
 };
 
 /* TODO make local definitions ?

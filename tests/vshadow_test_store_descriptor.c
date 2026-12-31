@@ -670,16 +670,24 @@ on_error:
 }
 
 /* Helper to initialize a 128-byte VSS store block header
+ * Returns 1 if successful or 0 if not
  */
-static void vshadow_test_store_descriptor_fill_block_header(
-             uint8_t *block_data,
-             uint32_t record_type,
-             uint64_t next_offset )
+static int vshadow_test_store_descriptor_fill_block_header(
+            uint8_t *block_data,
+            uint32_t record_type,
+            uint64_t next_offset )
 {
-	memory_copy(
-	 block_data,
-	 vshadow_vss_identifier,
-	 16 );
+	void *memcpy_result = NULL;
+
+	memcpy_result = memory_copy(
+	                 block_data,
+	                 vshadow_vss_identifier,
+	                 16 );
+
+	if( memcpy_result == NULL )
+	{
+		return( 0 );
+	}
 	byte_stream_copy_from_uint32_little_endian(
 	 &( block_data[ 16 ] ),
 	 1 );
@@ -689,6 +697,8 @@ static void vshadow_test_store_descriptor_fill_block_header(
 	byte_stream_copy_from_uint64_little_endian(
 	 &( block_data[ 40 ] ),
 	 next_offset );
+
+	return( 1 );
 }
 
 /* Tests the libvshadow_store_descriptor_has_in_volume_data function
@@ -1112,6 +1122,7 @@ int vshadow_test_store_descriptor_read_catalog_entry(
 
 	libcerror_error_t *error                        = NULL;
 	libvshadow_store_descriptor_t *store_descriptor = NULL;
+	void *memset_result                             = NULL;
 	uint64_t entry_type                             = 0;
 	int offset_field_index                          = 0;
 	int result                                      = 0;
@@ -1127,10 +1138,14 @@ int vshadow_test_store_descriptor_read_catalog_entry(
 	 result,
 	 1 );
 
-	memory_set(
-	 entry_data,
-	 0,
-	 128 );
+	memset_result = memory_set(
+	                 entry_data,
+	                 0,
+	                 128 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
 
 	/* Test entry types 0, 1, 2, 3
 	 */
@@ -1199,10 +1214,15 @@ int vshadow_test_store_descriptor_read_catalog_entry(
 	 entry_type,
 	 (uint64_t) 2 );
 
-	memory_set(
-	 entry_data,
-	 0,
-	 128 );
+	memset_result = memory_set(
+	                 entry_data,
+	                 0,
+	                 128 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
 	byte_stream_copy_from_uint64_little_endian(
 	 entry_data,
 	 (uint64_t) 3ULL );
@@ -1331,10 +1351,15 @@ int vshadow_test_store_descriptor_read_catalog_entry(
 	     offset_field_index < 5;
 	     offset_field_index++ )
 	{
-		memory_set(
-		 entry_data,
-		 0,
-		 128 );
+		memset_result = memory_set(
+		                 entry_data,
+		                 0,
+		                 128 );
+
+		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+		 "memset_result",
+		 memset_result );
+
 		byte_stream_copy_from_uint64_little_endian(
 		 entry_data,
 		 (uint64_t) 3ULL );
@@ -1359,10 +1384,15 @@ int vshadow_test_store_descriptor_read_catalog_entry(
 	}
 #if defined( HAVE_VSHADOW_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED )
 
-	memory_set(
-	 entry_data,
-	 0,
-	 128 );
+	memset_result = memory_set(
+	                 entry_data,
+	                 0,
+	                 128 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
 	byte_stream_copy_from_uint64_little_endian(
 	 entry_data,
 	 (uint64_t) 2ULL );
@@ -1390,7 +1420,7 @@ int vshadow_test_store_descriptor_read_catalog_entry(
 		libcerror_error_free(
 		 &error );
 	}
-#endif
+#endif /* defined( HAVE_VSHADOW_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED ) */
 
 	result = libvshadow_store_descriptor_free(
 	          &store_descriptor,
@@ -1428,6 +1458,7 @@ int vshadow_test_store_descriptor_read_store_header(
 	libcerror_error_t *error                        = NULL;
 	libvshadow_store_descriptor_t *store_descriptor = NULL;
 	uint8_t *block_data                             = NULL;
+	void *memset_result                             = NULL;
 	int result                                      = 0;
 
 	block_data = (uint8_t *) memory_allocate(
@@ -1437,10 +1468,14 @@ int vshadow_test_store_descriptor_read_store_header(
 	 "block_data",
 	 block_data );
 
-	memory_set(
-	 block_data,
-	 0,
-	 0x4000 );
+	memset_result = memory_set(
+	                 block_data,
+	                 0,
+	                 0x4000 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
 
 	vshadow_test_store_descriptor_fill_block_header(
 	 block_data,
@@ -1724,6 +1759,7 @@ int vshadow_test_store_descriptor_read_and_query(
 	libvshadow_store_descriptor_t *next_store_desc      = NULL;
 	libvshadow_store_descriptor_t *store_descriptor     = NULL;
 	uint8_t *volume_data                                = NULL;
+	void *memset_result                                 = NULL;
 	size_t volume_data_size                             = 0x40000;
 	off64_t bitmap_offset                               = 0;
 	off64_t next_offset                                 = 0;
@@ -1751,27 +1787,50 @@ int vshadow_test_store_descriptor_read_and_query(
 	 "volume_data",
 	 volume_data );
 
-	memory_set(
-	 volume_data,
-	 0,
-	 volume_data_size );
+	memset_result = memory_set(
+	                 volume_data,
+	                 0,
+	                 volume_data_size );
 
-	memory_set(
-	 &( volume_data[ 0x00000 ] ),
-	 0x11,
-	 0x4000 );
-	memory_set(
-	 &( volume_data[ 0x04000 ] ),
-	 0x22,
-	 0x4000 );
-	memory_set(
-	 &( volume_data[ 0x08000 ] ),
-	 0x33,
-	 0x4000 );
-	memory_set(
-	 &( volume_data[ 0x0c000 ] ),
-	 0x44,
-	 0x4000 );
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	memset_result = memory_set(
+	                 &( volume_data[ 0x00000 ] ),
+	                 0x11,
+	                 0x4000 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	memset_result = memory_set(
+	                 &( volume_data[ 0x04000 ] ),
+	                 0x22,
+	                 0x4000 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	memset_result = memory_set(
+	                 &( volume_data[ 0x08000 ] ),
+	                 0x33,
+	                 0x4000 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	memset_result = memory_set(
+	                 &( volume_data[ 0x0c000 ] ),
+	                 0x44,
+	                 0x4000 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
 
 	/* store0 bitmap at 0x10000: bit 0 (offset 0x00000), bit 1 (0x04000), and last bit of block
 	 */
@@ -2113,10 +2172,14 @@ int vshadow_test_store_descriptor_read_and_query(
 	/* Test read_buffer on next_store_desc (most recent store):
 	 * offset 0x14000 is in both current and previous bitmap -> zero-filled!
 	 */
-	memory_set(
-	 read_buffer,
-	 0xaa,
-	 512 );
+	memset_result = memory_set(
+	                 read_buffer,
+	                 0xaa,
+	                 512 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
 
 	read_count = libvshadow_store_descriptor_read_buffer(
 	              next_store_desc,
@@ -2939,7 +3002,7 @@ int vshadow_test_store_descriptor_get_identifiers(
 		libcerror_error_free(
 		 &error );
 	}
-#endif
+#endif /* defined( HAVE_VSHADOW_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED ) */
 
 	result = libvshadow_store_descriptor_free(
 	          &store_descriptor,
@@ -2963,6 +3026,834 @@ on_error:
 		libvshadow_store_descriptor_free(
 		 &store_descriptor,
 		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests error and fault-injection paths of libvshadow_store_descriptor_read_block_descriptors,
+ * libvshadow_store_descriptor_get_reverse_block_range_at_offset,
+ * libvshadow_store_descriptor_read_store_header, and
+ * libvshadow_store_descriptor_read_buffer
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_store_descriptor_error_paths(
+     void )
+{
+	uint8_t read_buffer[ 512 ];
+
+	libbfio_handle_t *file_io_handle                = NULL;
+	libcerror_error_t *error                        = NULL;
+	libvshadow_io_handle_t *io_handle               = NULL;
+	libvshadow_store_descriptor_t *next_store_desc  = NULL;
+	libvshadow_store_descriptor_t *store_descriptor = NULL;
+	uint8_t *volume_data                            = NULL;
+	void *memset_result                             = NULL;
+	size_t volume_data_size                         = 0x20000;
+	ssize_t read_count                              = 0;
+	int in_current_bitmap                           = 0;
+	int in_previous_bitmap                          = 0;
+	int in_reverse_block_descriptor_list            = 0;
+	int result                                      = 0;
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+	int test_number                                 = 0;
+#endif
+
+	/* Build a 128 KiB (8 x 16 KiB) volume:
+	 * 0x00000: invalid/corrupt block (zeros)
+	 * 0x04000: self-looping bitmap block (next_offset = 0x04000)
+	 * 0x08000: self-looping block list (next_offset = 0x08000)
+	 * 0x0c000: self-looping block range list (next_offset = 0x0c000)
+	 * 0x10000: valid store header with operating & service machine strings
+	 * 0x14000: valid bitmap block (bit 0 set, next_offset = 0)
+	 * 0x18000: valid block list (1 forwarder entry @ 0x00000 -> relative 0x04000)
+	 * 0x1c000: valid block range list (next_offset = 0)
+	 */
+	volume_data = (uint8_t *) memory_allocate(
+	                           volume_data_size );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_data",
+	 volume_data );
+
+	memset_result = memory_set(
+	                 volume_data,
+	                 0,
+	                 volume_data_size );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = vshadow_test_store_descriptor_fill_block_header(
+	          &( volume_data[ 0x04000 ] ),
+	          LIBVSHADOW_RECORD_TYPE_STORE_BITMAP,
+	          0x04000ULL );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = vshadow_test_store_descriptor_fill_block_header(
+	          &( volume_data[ 0x08000 ] ),
+	          LIBVSHADOW_RECORD_TYPE_STORE_INDEX,
+	          0x08000ULL );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = vshadow_test_store_descriptor_fill_block_header(
+	          &( volume_data[ 0x0c000 ] ),
+	          LIBVSHADOW_RECORD_TYPE_STORE_BLOCK_RANGE,
+	          0x0c000ULL );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = vshadow_test_store_descriptor_fill_block_header(
+	          &( volume_data[ 0x10000 ] ),
+	          LIBVSHADOW_RECORD_TYPE_STORE_HEADER,
+	          0 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	byte_stream_copy_from_uint16_little_endian(
+	 &( volume_data[ 0x10000 + 192 ] ),
+	 4 );
+	volume_data[ 0x10000 + 194 ] = 'A';
+	byte_stream_copy_from_uint16_little_endian(
+	 &( volume_data[ 0x10000 + 198 ] ),
+	 4 );
+	volume_data[ 0x10000 + 200 ] = 'B';
+
+	result = vshadow_test_store_descriptor_fill_block_header(
+	          &( volume_data[ 0x14000 ] ),
+	          LIBVSHADOW_RECORD_TYPE_STORE_BITMAP,
+	          0 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	volume_data[ 0x14000 + 128 ] = 0x01;
+
+	result = vshadow_test_store_descriptor_fill_block_header(
+	          &( volume_data[ 0x18000 ] ),
+	          LIBVSHADOW_RECORD_TYPE_STORE_INDEX,
+	          0 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( volume_data[ 0x18000 + 128 ] ),
+	 0x00000ULL );
+	byte_stream_copy_from_uint64_little_endian(
+	 &( volume_data[ 0x18000 + 128 + 8 ] ),
+	 0x04000ULL );
+	byte_stream_copy_from_uint64_little_endian(
+	 &( volume_data[ 0x18000 + 128 + 16 ] ),
+	 0ULL );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( volume_data[ 0x18000 + 128 + 24 ] ),
+	 LIBVSHADOW_BLOCK_FLAG_IS_FORWARDER );
+
+	result = vshadow_test_store_descriptor_fill_block_header(
+	          &( volume_data[ 0x1c000 ] ),
+	          LIBVSHADOW_RECORD_TYPE_STORE_BLOCK_RANGE,
+	          0 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          volume_data,
+	          volume_data_size,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_handle_open(
+	          file_io_handle,
+	          LIBBFIO_OPEN_READ,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	io_handle->volume_size = (size64_t) volume_data_size;
+
+	/* Test read_block_descriptors with corrupt bitmap, prev bitmap, block list, block range list,
+	 * and cyclic offsets for each of the four lists
+	 */
+	result = libvshadow_store_descriptor_initialize(
+	          &store_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	store_descriptor->volume_size              = (size64_t) volume_data_size;
+	store_descriptor->has_in_volume_store_data = 1;
+
+	/* Corrupt bitmap block (offset 0x10000 is STORE_HEADER, not BITMAP)
+	 */
+	store_descriptor->store_bitmap_offset = 0x10000;
+
+	result = libvshadow_store_descriptor_read_block_descriptors(
+	          store_descriptor,
+	          io_handle,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Self-looping bitmap block -> triggers check_if_block_first_read failure
+	 */
+	store_descriptor->store_bitmap_offset = 0x04000;
+
+	result = libvshadow_store_descriptor_read_block_descriptors(
+	          store_descriptor,
+	          io_handle,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	store_descriptor->store_bitmap_offset = 0;
+
+	/* Corrupt previous bitmap block
+	 */
+	store_descriptor->store_previous_bitmap_offset = 0x10000;
+
+	result = libvshadow_store_descriptor_read_block_descriptors(
+	          store_descriptor,
+	          io_handle,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Self-looping previous bitmap block
+	 */
+	store_descriptor->store_previous_bitmap_offset = 0x04000;
+
+	result = libvshadow_store_descriptor_read_block_descriptors(
+	          store_descriptor,
+	          io_handle,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	store_descriptor->store_previous_bitmap_offset = 0;
+
+	/* Corrupt block list
+	 */
+	store_descriptor->store_block_list_offset = 0x10000;
+
+	result = libvshadow_store_descriptor_read_block_descriptors(
+	          store_descriptor,
+	          io_handle,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Self-looping block list
+	 */
+	store_descriptor->store_block_list_offset = 0x08000;
+
+	result = libvshadow_store_descriptor_read_block_descriptors(
+	          store_descriptor,
+	          io_handle,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	store_descriptor->store_block_list_offset = 0;
+
+	/* Corrupt block range list
+	 */
+	store_descriptor->store_block_range_list_offset = 0x10000;
+
+	result = libvshadow_store_descriptor_read_block_descriptors(
+	          store_descriptor,
+	          io_handle,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Self-looping block range list
+	 */
+	store_descriptor->store_block_range_list_offset = 0x0c000;
+
+	result = libvshadow_store_descriptor_read_block_descriptors(
+	          store_descriptor,
+	          io_handle,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+	/* Test malloc failures during read_block_descriptors and read_store_header
+	 */
+	store_descriptor->store_header_offset           = 0x10000;
+	store_descriptor->store_bitmap_offset           = 0x14000;
+	store_descriptor->store_previous_bitmap_offset  = 0;
+	store_descriptor->store_block_list_offset       = 0x18000;
+	store_descriptor->store_block_range_list_offset = 0x1c000;
+
+	for( test_number = 0;
+	     test_number < 12;
+	     test_number++ )
+	{
+		result = libvshadow_store_descriptor_free(
+		          &store_descriptor,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvshadow_store_descriptor_initialize(
+		          &store_descriptor,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		store_descriptor->volume_size                   = (size64_t) volume_data_size;
+		store_descriptor->has_in_volume_store_data      = 1;
+		store_descriptor->store_header_offset           = 0x10000;
+		store_descriptor->store_bitmap_offset           = 0x14000;
+		store_descriptor->store_previous_bitmap_offset  = 0;
+		store_descriptor->store_block_list_offset       = 0x18000;
+		store_descriptor->store_block_range_list_offset = 0x1c000;
+
+		vshadow_test_malloc_attempts_before_fail = test_number;
+
+		result = libvshadow_store_descriptor_read_block_descriptors(
+		          store_descriptor,
+		          io_handle,
+		          file_io_handle,
+		          &error );
+
+		if( vshadow_test_malloc_attempts_before_fail != -1 )
+		{
+			vshadow_test_malloc_attempts_before_fail = -1;
+
+			break;
+		}
+		else
+		{
+			VSHADOW_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	for( test_number = 0;
+	     test_number < 6;
+	     test_number++ )
+	{
+		if( store_descriptor->operating_machine_string != NULL )
+		{
+			memory_free(
+			 store_descriptor->operating_machine_string );
+
+			store_descriptor->operating_machine_string      = NULL;
+			store_descriptor->operating_machine_string_size = 0;
+		}
+		if( store_descriptor->service_machine_string != NULL )
+		{
+			memory_free(
+			 store_descriptor->service_machine_string );
+
+			store_descriptor->service_machine_string      = NULL;
+			store_descriptor->service_machine_string_size = 0;
+		}
+		vshadow_test_malloc_attempts_before_fail = test_number;
+
+		result = libvshadow_store_descriptor_read_store_header(
+		          store_descriptor,
+		          file_io_handle,
+		          &error );
+
+		if( vshadow_test_malloc_attempts_before_fail != -1 )
+		{
+			vshadow_test_malloc_attempts_before_fail = -1;
+
+			break;
+		}
+		else
+		{
+			VSHADOW_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_VSHADOW_TEST_MEMORY ) */
+
+	/* Ensure block descriptors are read cleanly for reverse_block_range and read_buffer tests
+	 */
+	result = libvshadow_store_descriptor_free(
+	          &store_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_store_descriptor_initialize(
+	          &store_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	store_descriptor->volume_size                   = (size64_t) volume_data_size;
+	store_descriptor->has_in_volume_store_data      = 1;
+	store_descriptor->store_bitmap_offset           = 0x14000;
+	store_descriptor->store_previous_bitmap_offset  = 0;
+	store_descriptor->store_block_list_offset       = 0x18000;
+	store_descriptor->store_block_range_list_offset = 0x1c000;
+
+	result = libvshadow_store_descriptor_read_block_descriptors(
+	          store_descriptor,
+	          io_handle,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test get_reverse_block_range_at_offset regular & cached cases
+	 */
+	result = libvshadow_store_descriptor_get_reverse_block_range_at_offset(
+	          store_descriptor,
+	          0x04000,
+	          &in_reverse_block_descriptor_list,
+	          &in_current_bitmap,
+	          &in_previous_bitmap,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "in_reverse_block_descriptor_list",
+	 in_reverse_block_descriptor_list,
+	 1 );
+
+	/* Call again at offset inside same block to exercise current_reverse_block_descriptor cache
+	 */
+	result = libvshadow_store_descriptor_get_reverse_block_range_at_offset(
+	          store_descriptor,
+	          0x04100,
+	          &in_reverse_block_descriptor_list,
+	          &in_current_bitmap,
+	          &in_previous_bitmap,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "in_reverse_block_descriptor_list",
+	 in_reverse_block_descriptor_list,
+	 1 );
+
+	/* Test get_reverse_block_range_at_offset error cases
+	 */
+	result = libvshadow_store_descriptor_get_reverse_block_range_at_offset(
+	          NULL,
+	          0x04000,
+	          &in_reverse_block_descriptor_list,
+	          &in_current_bitmap,
+	          &in_previous_bitmap,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_descriptor_get_reverse_block_range_at_offset(
+	          store_descriptor,
+	          0x04000,
+	          NULL,
+	          &in_current_bitmap,
+	          &in_previous_bitmap,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_descriptor_get_reverse_block_range_at_offset(
+	          store_descriptor,
+	          0x04000,
+	          &in_reverse_block_descriptor_list,
+	          NULL,
+	          &in_previous_bitmap,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_descriptor_get_reverse_block_range_at_offset(
+	          store_descriptor,
+	          0x04000,
+	          &in_reverse_block_descriptor_list,
+	          &in_current_bitmap,
+	          NULL,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test read_buffer error cases: NULL buffer, size > SSIZE_MAX, negative offset,
+	 * read beyond EOF, and failing next_store_descriptor
+	 */
+	read_count = libvshadow_store_descriptor_read_buffer(
+	              store_descriptor,
+	              NULL,
+	              file_io_handle,
+	              read_buffer,
+	              512,
+	              0,
+	              0,
+	              &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	read_count = libvshadow_store_descriptor_read_buffer(
+	              store_descriptor,
+	              io_handle,
+	              file_io_handle,
+	              NULL,
+	              512,
+	              0,
+	              0,
+	              &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	read_count = libvshadow_store_descriptor_read_buffer(
+	              store_descriptor,
+	              io_handle,
+	              file_io_handle,
+	              read_buffer,
+	              512,
+	              -1,
+	              0,
+	              &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Read beyond end of file triggers file_io_handle read failure
+	 */
+	read_count = libvshadow_store_descriptor_read_buffer(
+	              store_descriptor,
+	              io_handle,
+	              file_io_handle,
+	              read_buffer,
+	              512,
+	              (off64_t) volume_data_size + 0x4000,
+	              0,
+	              &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Attach a next_store_desc with has_in_volume_store_data == 0 so recursive read fails
+	 * both for forwarder (offset 0x00000) and non-block-list (offset 0x08000)
+	 */
+	result = libvshadow_store_descriptor_initialize(
+	          &next_store_desc,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	store_descriptor->next_store_descriptor = next_store_desc;
+
+	read_count = libvshadow_store_descriptor_read_buffer(
+	              store_descriptor,
+	              io_handle,
+	              file_io_handle,
+	              read_buffer,
+	              512,
+	              0x00000,
+	              0,
+	              &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	read_count = libvshadow_store_descriptor_read_buffer(
+	              store_descriptor,
+	              io_handle,
+	              file_io_handle,
+	              read_buffer,
+	              512,
+	              0x08000,
+	              0,
+	              &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	store_descriptor->next_store_descriptor = NULL;
+
+	/* Clean up
+	 */
+	result = libvshadow_store_descriptor_free(
+	          &next_store_desc,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_store_descriptor_free(
+	          &store_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_handle_close(
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 volume_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( next_store_desc != NULL )
+	{
+		libvshadow_store_descriptor_free(
+		 &next_store_desc,
+		 NULL );
+	}
+	if( store_descriptor != NULL )
+	{
+		libvshadow_store_descriptor_free(
+		 &store_descriptor,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libvshadow_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( volume_data != NULL )
+	{
+		memory_free(
+		 volume_data );
 	}
 	return( 0 );
 }
@@ -3034,6 +3925,10 @@ int main(
 	 "libvshadow_store_descriptor_get_attribute_flags",
 	 vshadow_test_store_descriptor_get_attribute_flags );
 
+	VSHADOW_TEST_RUN(
+	 "libvshadow_store_descriptor_error_paths",
+	 vshadow_test_store_descriptor_error_paths );
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
 
 	return( EXIT_SUCCESS );
@@ -3043,6 +3938,6 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
+#endif
 }
 

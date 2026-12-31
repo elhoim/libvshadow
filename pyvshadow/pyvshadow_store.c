@@ -824,7 +824,7 @@ PyObject *pyvshadow_store_seek_offset(
 
 	Py_END_ALLOW_THREADS
 
- 	if( offset == -1 )
+	if( offset == -1 )
 	{
 		pyvshadow_error_raise(
 		 error,
@@ -1048,8 +1048,8 @@ PyObject *pyvshadow_store_get_identifier(
 		return( NULL );
 	}
 	string_object = pyvshadow_string_new_from_guid(
-			 guid_data,
-			 16 );
+	                 guid_data,
+	                 16 );
 
 	return( string_object );
 }
@@ -1214,8 +1214,8 @@ PyObject *pyvshadow_store_get_copy_identifier(
 		return( Py_None );
 	}
 	string_object = pyvshadow_string_new_from_guid(
-			 guid_data,
-			 16 );
+	                 guid_data,
+	                 16 );
 
 	return( string_object );
 }
@@ -1276,8 +1276,8 @@ PyObject *pyvshadow_store_get_copy_set_identifier(
 		return( Py_None );
 	}
 	string_object = pyvshadow_string_new_from_guid(
-			 guid_data,
-			 16 );
+	                 guid_data,
+	                 16 );
 
 	return( string_object );
 }
