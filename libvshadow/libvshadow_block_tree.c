@@ -649,11 +649,11 @@ int libvshadow_block_tree_insert(
 		/* The reverse block tree is used to detect forwarder block descriptors that point to each other
 		 */
 		result = libvshadow_block_tree_get_block_descriptor_by_offset(
-			  reverse_block_tree,
-			  block_descriptor->original_offset,
-			  &reverse_block_descriptor,
-			  &block_offset,
-			  error );
+		          reverse_block_tree,
+		          block_descriptor->original_offset,
+		          &reverse_block_descriptor,
+		          &block_offset,
+		          error );
 
 		if( result == -1 )
 		{
@@ -770,7 +770,7 @@ int libvshadow_block_tree_insert(
 	new_block_descriptor->original_offset = new_original_offset;
 
 	result = libvshadow_block_tree_insert_block_descriptor_by_offset(
-		  forward_block_tree,
+	          forward_block_tree,
 	          new_block_descriptor->original_offset,
 	          new_block_descriptor,
 	          &( new_block_descriptor->index ),
@@ -1024,13 +1024,13 @@ int libvshadow_block_tree_insert(
 	if( ( new_block_descriptor->flags & LIBVSHADOW_BLOCK_FLAG_IS_FORWARDER ) != 0 )
 	{
 		result = libvshadow_block_tree_insert_block_descriptor_by_offset(
-			  reverse_block_tree,
-			  new_block_descriptor->relative_offset,
-			  new_block_descriptor,
-			  &( new_block_descriptor->reverse_index ),
-			  &leaf_block_tree_node,
-			  &reverse_block_descriptor,
-			  error );
+		          reverse_block_tree,
+		          new_block_descriptor->relative_offset,
+		          new_block_descriptor,
+		          &( new_block_descriptor->reverse_index ),
+		          &leaf_block_tree_node,
+		          &reverse_block_descriptor,
+		          error );
 
 		if( result == -1 )
 		{

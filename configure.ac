@@ -2,7 +2,7 @@ AC_PREREQ([2.71])
 
 AC_INIT(
   [libvshadow],
-  [20261211],
+  [20261228],
   [https://github.com/libyal/libvshadow/issues])
 
 AC_CONFIG_SRCDIR(

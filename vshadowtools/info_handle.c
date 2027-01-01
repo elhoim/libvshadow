@@ -761,18 +761,18 @@ int info_handle_store_fprint(
 	}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 	result = libfguid_identifier_copy_to_utf16_string(
-		  guid,
-		  (uint16_t *) guid_string,
-		  48,
-		  LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
-		  error );
+	          guid,
+	          (uint16_t *) guid_string,
+	          48,
+	          LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
+	          error );
 #else
 	result = libfguid_identifier_copy_to_utf8_string(
-		  guid,
-		  (uint8_t *) guid_string,
-		  48,
-		  LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
-		  error );
+	          guid,
+	          (uint8_t *) guid_string,
+	          48,
+	          LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
+	          error );
 #endif
 	if( result != 1 )
 	{
@@ -828,18 +828,18 @@ int info_handle_store_fprint(
 		}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 		result = libfguid_identifier_copy_to_utf16_string(
-			  guid,
-			  (uint16_t *) guid_string,
-			  48,
-			  LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
-			  error );
+		          guid,
+		          (uint16_t *) guid_string,
+		          48,
+		          LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
+		          error );
 #else
 		result = libfguid_identifier_copy_to_utf8_string(
-			  guid,
-			  (uint8_t *) guid_string,
-			  48,
-			  LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
-			  error );
+		          guid,
+		          (uint8_t *) guid_string,
+		          48,
+		          LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
+		          error );
 #endif
 		if( result != 1 )
 		{
@@ -888,18 +888,18 @@ int info_handle_store_fprint(
 	}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 	result = libfdatetime_filetime_copy_to_utf16_string(
-		  filetime,
-		  (uint16_t *) filetime_string,
-		  32,
-		  LIBFDATETIME_STRING_FORMAT_TYPE_CTIME | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
-		  error );
+	          filetime,
+	          (uint16_t *) filetime_string,
+	          32,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_CTIME | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          error );
 #else
 	result = libfdatetime_filetime_copy_to_utf8_string(
-		  filetime,
-		  (uint8_t *) filetime_string,
-		  32,
-		  LIBFDATETIME_STRING_FORMAT_TYPE_CTIME | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
-		  error );
+	          filetime,
+	          (uint8_t *) filetime_string,
+	          32,
+	          LIBFDATETIME_STRING_FORMAT_TYPE_CTIME | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME_NANO_SECONDS,
+	          error );
 #endif
 	if( result != 1 )
 	{
@@ -955,18 +955,18 @@ int info_handle_store_fprint(
 		}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 		result = libfguid_identifier_copy_to_utf16_string(
-			  guid,
-			  (uint16_t *) guid_string,
-			  48,
-			  LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
-			  error );
+		          guid,
+		          (uint16_t *) guid_string,
+		          48,
+		          LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
+		          error );
 #else
 		result = libfguid_identifier_copy_to_utf8_string(
-			  guid,
-			  (uint8_t *) guid_string,
-			  48,
-			  LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
-			  error );
+		          guid,
+		          (uint8_t *) guid_string,
+		          48,
+		          LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
+		          error );
 #endif
 		if( result != 1 )
 		{
@@ -1040,7 +1040,8 @@ int info_handle_store_fprint(
 	}
 	else if( result != 0 )
 	{
-/* TODO print a description of the flags */
+		/* TODO print a description of the flags
+		 */
 		fprintf(
 		 info_handle->notify_stream,
 		 "\tAttribute flags\t\t: 0x%08" PRIx32 "\n",
@@ -1174,7 +1175,7 @@ int info_handle_volume_fprint(
      libcerror_error_t **error )
 {
 	libvshadow_store_t *store = NULL;
-	static char *function     = "vshadowinfo_volume_info_fprint";
+	static char *function     = "info_handle_volume_fprint";
 	int number_of_stores      = 0;
 	int store_index           = 0;
 

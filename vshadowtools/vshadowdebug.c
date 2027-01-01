@@ -148,7 +148,7 @@ int main( int argc, char * const argv[] )
 	 1 );
 
 	if( libclocale_initialize(
-             "vshadowtools",
+	     "vshadowtools",
 	     &error ) != 1 )
 	{
 		fprintf(
@@ -157,9 +157,9 @@ int main( int argc, char * const argv[] )
 
 		goto on_error;
 	}
-        if( vshadowtools_output_initialize(
-             _IONBF,
-             &error ) != 1 )
+	if( vshadowtools_output_initialize(
+	     _IONBF,
+	     &error ) != 1 )
 	{
 		fprintf(
 		 stderr,

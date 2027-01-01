@@ -29,8 +29,8 @@
 
 #include "vshadow_test_libbfio.h"
 #include "vshadow_test_libcerror.h"
-#include "vshadow_test_libfguid.h"
 #include "vshadow_test_libfdatetime.h"
+#include "vshadow_test_libfguid.h"
 #include "vshadow_test_libuna.h"
 #include "vshadow_test_libvshadow.h"
 #include "vshadow_test_macros.h"
@@ -795,5 +795,5 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( HAVE_DEBUG_OUTPUT ) && defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
+#endif
 }

@@ -25,11 +25,11 @@
 #include <types.h>
 
 #include "libvshadow_debug.h"
+#include "libvshadow_io_handle.h"
 #include "libvshadow_libbfio.h"
 #include "libvshadow_libcerror.h"
 #include "libvshadow_libcnotify.h"
 #include "libvshadow_libfguid.h"
-#include "libvshadow_io_handle.h"
 #include "libvshadow_store_block.h"
 
 #include "vshadow_store.h"

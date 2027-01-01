@@ -94,7 +94,12 @@ int libvshadow_block_range_descriptor_initialize(
 		 "%s: unable to clear block range descriptor.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *block_range_descriptor );
+
+		*block_range_descriptor = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 
@@ -191,8 +196,8 @@ int libvshadow_block_range_descriptor_read_data(
 	}
 	if( memory_compare(
 	     data,
-             vshadow_empty_store_block_range_list_entry,
-             sizeof( vshadow_store_block_range_list_entry_t ) ) == 0 )
+	     vshadow_empty_store_block_range_list_entry,
+	     sizeof( vshadow_store_block_range_list_entry_t ) ) == 0 )
 	{
 		return( 0 );
 	}

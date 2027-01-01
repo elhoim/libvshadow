@@ -43,7 +43,7 @@
 #include "vshadow_store.h"
 
 /* Creates a store descriptor
- * ake sure the value store_descriptor is referencing, is set to NULL
+ * Make sure the value store_descriptor is referencing, is set to NULL
  * Returns 1 if successful or -1 on error
  */
 int libvshadow_store_descriptor_initialize(
@@ -583,7 +583,8 @@ int libvshadow_store_descriptor_read_catalog_entry(
 			 "\n" );
 		}
 #endif
-/* TODO empty data check ? */
+		/* TODO empty data check ?
+		 */
 	}
 	else if( *entry_type == 2 )
 	{
@@ -1671,11 +1672,11 @@ int libvshadow_store_descriptor_read_store_block_list(
 			goto on_error;
 		}
 		result = libvshadow_block_descriptor_read_data(
-			  block_descriptor,
+		          block_descriptor,
 		          &( store_block->data[ block_data_offset ] ),
-			  store_block->data_size - block_data_offset,
-			  store_descriptor->index,
-			  error );
+		          store_block->data_size - block_data_offset,
+		          store_descriptor->index,
+		          error );
 
 		if( result == -1 )
 		{
@@ -1876,11 +1877,11 @@ int libvshadow_store_descriptor_read_store_block_range_list(
 			goto on_error;
 		}
 		result = libvshadow_block_range_descriptor_read_data(
-			  block_range_descriptor,
+		          block_range_descriptor,
 		          &( store_block->data[ block_data_offset ] ),
-			  store_block->data_size - block_data_offset,
-			  store_descriptor->index,
-			  error );
+		          store_block->data_size - block_data_offset,
+		          store_descriptor->index,
+		          error );
 
 		if( result == -1 )
 		{
@@ -1895,7 +1896,8 @@ int libvshadow_store_descriptor_read_store_block_range_list(
 		}
 		else if( result != 0 )
 		{
-/* TODO do something useful with the range descriptors */
+			/* TODO do something useful with the range descriptors
+			 */
 		}
 		if( block_range_descriptor != NULL )
 		{
@@ -2590,11 +2592,11 @@ int libvshadow_store_descriptor_get_reverse_block_range_at_offset(
 	if( result == 0 )
 	{
 		result = libvshadow_block_tree_get_block_descriptor_by_offset(
-			  store_descriptor->reverse_block_tree,
-			  offset,
-			  &reverse_block_descriptor,
-			  &block_offset,
-			  error );
+		          store_descriptor->reverse_block_tree,
+		          offset,
+		          &reverse_block_descriptor,
+		          &block_offset,
+		          error );
 
 		if( result == -1 )
 		{
@@ -2615,12 +2617,12 @@ int libvshadow_store_descriptor_get_reverse_block_range_at_offset(
 	safe_in_reverse_block_descriptor_list = result;
 
 	result = libcdata_range_list_get_range_at_offset(
-		  store_descriptor->block_offset_list,
-		  (uint64_t) offset,
-		  (uint64_t *) &block_range_offset,
-		  (uint64_t *) &block_range_size,
-		  &value,
-		  error );
+	          store_descriptor->block_offset_list,
+	          (uint64_t) offset,
+	          (uint64_t *) &block_range_offset,
+	          (uint64_t *) &block_range_size,
+	          &value,
+	          error );
 
 	if( result == -1 )
 	{
@@ -2659,12 +2661,12 @@ int libvshadow_store_descriptor_get_reverse_block_range_at_offset(
 	else
 	{
 		result = libcdata_range_list_get_range_at_offset(
-			  store_descriptor->previous_block_offset_list,
-			  (uint64_t) offset,
-			  (uint64_t *) &previous_block_range_offset,
-			  (uint64_t *) &previous_block_range_size,
-			  &value,
-			  error );
+		          store_descriptor->previous_block_offset_list,
+		          (uint64_t) offset,
+		          (uint64_t *) &previous_block_range_offset,
+		          (uint64_t *) &previous_block_range_size,
+		          &value,
+		          error );
 
 		if( result == -1 )
 		{
@@ -2800,7 +2802,8 @@ ssize_t libvshadow_store_descriptor_read_buffer(
 		in_current_bitmap                = 0;
 		in_previous_bitmap               = 0;
 
-/* TODO determine if block_descriptor_offset can be determined later only when needed */
+		/* TODO determine if block_descriptor_offset can be determined later only when needed
+		 */
 		result = libvshadow_store_descriptor_get_block_range_at_offset(
 		          store_descriptor,
 		          offset,
@@ -2933,14 +2936,14 @@ ssize_t libvshadow_store_descriptor_read_buffer(
 				}
 #endif
 				read_count = libvshadow_store_descriptor_read_buffer(
-					      store_descriptor->next_store_descriptor,
-					      io_handle,
-					      file_io_handle,
-					      &( buffer[ buffer_offset ] ),
-					      read_size,
-					      block_descriptor_offset,
-					      active_store_descriptor_index,
-					      error );
+				              store_descriptor->next_store_descriptor,
+				              io_handle,
+				              file_io_handle,
+				              &( buffer[ buffer_offset ] ),
+				              read_size,
+				              block_descriptor_offset,
+				              active_store_descriptor_index,
+				              error );
 
 				if( read_count != (ssize_t) read_size )
 				{
@@ -2968,11 +2971,11 @@ ssize_t libvshadow_store_descriptor_read_buffer(
 				}
 #endif
 				read_count = libbfio_handle_read_buffer_at_offset(
-					      file_io_handle,
-					      &( buffer[ buffer_offset ] ),
-					      read_size,
-					      block_descriptor_offset,
-					      error );
+				              file_io_handle,
+				              &( buffer[ buffer_offset ] ),
+				              read_size,
+				              block_descriptor_offset,
+				              error );
 
 				if( read_count != (ssize_t) read_size )
 				{
@@ -3007,14 +3010,14 @@ ssize_t libvshadow_store_descriptor_read_buffer(
 				}
 #endif
 				read_count = libvshadow_store_descriptor_read_buffer(
-					      store_descriptor->next_store_descriptor,
-					      io_handle,
-					      file_io_handle,
-					      &( buffer[ buffer_offset ] ),
-					      read_size,
-					      offset,
-					      active_store_descriptor_index,
-					      error );
+				              store_descriptor->next_store_descriptor,
+				              io_handle,
+				              file_io_handle,
+				              &( buffer[ buffer_offset ] ),
+				              read_size,
+				              offset,
+				              active_store_descriptor_index,
+				              error );
 
 				if( read_count != (ssize_t) read_size )
 				{
@@ -3038,9 +3041,7 @@ ssize_t libvshadow_store_descriptor_read_buffer(
 					libcnotify_printf(
 					 "%s: store: %02d filling block with zero bytes\n",
 					 function,
-					 store_descriptor->index,
-					 offset,
-					 read_size );
+					 store_descriptor->index );
 				}
 #endif
 				if( memory_set(
@@ -3073,11 +3074,11 @@ ssize_t libvshadow_store_descriptor_read_buffer(
 				}
 #endif
 				read_count = libbfio_handle_read_buffer_at_offset(
-					      file_io_handle,
-					      &( buffer[ buffer_offset ] ),
-					      read_size,
-					      offset,
-					      error );
+				              file_io_handle,
+				              &( buffer[ buffer_offset ] ),
+				              read_size,
+				              offset,
+				              error );
 
 				if( read_count != (ssize_t) read_size )
 				{

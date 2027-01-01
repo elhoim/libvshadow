@@ -361,14 +361,14 @@ ssize_t libvshadow_internal_store_read_buffer_from_file_io_handle(
 		buffer_size = (size_t) ( internal_store->internal_volume->size - internal_store->current_offset );
 	}
 	read_count = libvshadow_store_descriptor_read_buffer(
-		      internal_store->store_descriptor,
-		      internal_store->io_handle,
-		      file_io_handle,
-		      (uint8_t *) buffer,
-		      buffer_size,
-		      internal_store->current_offset,
-		      internal_store->store_descriptor_index,
-		      error );
+	              internal_store->store_descriptor,
+	              internal_store->io_handle,
+	              file_io_handle,
+	              (uint8_t *) buffer,
+	              buffer_size,
+	              internal_store->current_offset,
+	              internal_store->store_descriptor_index,
+	              error );
 
 	if( read_count != (ssize_t) buffer_size )
 	{
@@ -429,11 +429,11 @@ ssize_t libvshadow_store_read_buffer(
 	}
 #endif
 	read_count = libvshadow_internal_store_read_buffer_from_file_io_handle(
-		      internal_store,
-		      internal_store->file_io_handle,
-		      buffer,
-		      buffer_size,
-		      error );
+	              internal_store,
+	              internal_store->file_io_handle,
+	              buffer,
+	              buffer_size,
+	              error );
 
 	if( read_count == -1 )
 	{
@@ -507,11 +507,11 @@ ssize_t libvshadow_store_read_buffer_from_file_io_handle(
 	}
 #endif
 	read_count = libvshadow_internal_store_read_buffer_from_file_io_handle(
-		      internal_store,
-		      file_io_handle,
-		      buffer,
-		      buffer_size,
-		      error );
+	              internal_store,
+	              file_io_handle,
+	              buffer,
+	              buffer_size,
+	              error );
 
 	if( read_count == -1 )
 	{
@@ -602,11 +602,11 @@ ssize_t libvshadow_store_read_buffer_at_offset(
 	else
 	{
 		read_count = libvshadow_internal_store_read_buffer_from_file_io_handle(
-			      internal_store,
-			      internal_store->file_io_handle,
-			      buffer,
-			      buffer_size,
-			      error );
+		              internal_store,
+		              internal_store->file_io_handle,
+		              buffer,
+		              buffer_size,
+		              error );
 
 		if( read_count == -1 )
 		{

@@ -196,8 +196,8 @@ int vshadow_test_block_range_descriptor_initialize(
 		vshadow_test_memset_attempts_before_fail = test_number;
 
 		result = libvshadow_block_range_descriptor_initialize(
-	          &block_range_descriptor,
-	          &error );
+		          &block_range_descriptor,
+		          &error );
 
 		if( vshadow_test_memset_attempts_before_fail != -1 )
 		{
@@ -521,6 +521,6 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
+#endif
 }
 

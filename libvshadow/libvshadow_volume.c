@@ -39,7 +39,7 @@
 #include "libvshadow_volume.h"
 
 /* Creates a volume
- * ake sure the value volume is referencing, is set to NULL
+ * Make sure the value volume is referencing, is set to NULL
  * Returns 1 if successful or -1 on error
  */
 int libvshadow_volume_initialize(
@@ -290,7 +290,8 @@ int libvshadow_volume_signal_abort(
 
 		return( -1 );
 	}
-/* TODO multi-threading ? */
+	/* TODO multi-threading ?
+	 */
 	internal_volume->io_handle->abort = 1;
 
 	return( 1 );

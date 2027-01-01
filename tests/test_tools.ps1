@@ -1,6 +1,6 @@
 # Tests tools functions and types.
 
-$ToolsTests = ""
+$ToolsTests = "byte_size_string debug_handle getopt info_handle mount_file_entry mount_file_system mount_handle output signal"
 $OptionSets = "offset" -split " "
 
 . .\test_functions.ps1
@@ -98,6 +98,21 @@ If (-Not (Test-Path ${TestExecutablesDirectory}))
 }
 
 $Result = ${ExitSuccess}
+
+Foreach (${TestName} in ${ToolsTests} -split " ")
+{
+	# Split will return an array of a single empty string when ToolsTests is empty.
+	If (-Not (${TestName}))
+	{
+		Continue
+	}
+	$ResultRun = RunTestBinary ${TestExecutablesDirectory} "vshadow_test_tools_${TestName}"
+
+	If ((${ResultRun} -ne ${ExitSuccess}) -And (${ResultRun} -ne ${ExitIgnore}))
+	{
+		$Result = ${ResultRun}
+	}
+}
 
 $Profiles = @("vshadowinfo")
 

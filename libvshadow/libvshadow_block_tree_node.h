@@ -26,8 +26,8 @@
 #include <types.h>
 
 #include "libvshadow_block_descriptor.h"
-#include "libvshadow_libcerror.h"
 #include "libvshadow_libcdata.h"
+#include "libvshadow_libcerror.h"
 
 #if defined( __cplusplus )
 extern "C" {

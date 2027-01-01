@@ -1,3 +1,5 @@
+AUTOMAKE_OPTIONS = subdir-objects
+
 AM_CPPFLAGS = \
 	-I../include -I$(top_srcdir)/include \
 	-I../common -I$(top_srcdir)/common \
@@ -46,6 +48,15 @@ check_PROGRAMS = \
 	vshadow_test_store_block \
 	vshadow_test_store_descriptor \
 	vshadow_test_support \
+	vshadow_test_tools_byte_size_string \
+	vshadow_test_tools_debug_handle \
+	vshadow_test_tools_getopt \
+	vshadow_test_tools_info_handle \
+	vshadow_test_tools_mount_file_entry \
+	vshadow_test_tools_mount_file_system \
+	vshadow_test_tools_mount_handle \
+	vshadow_test_tools_output \
+	vshadow_test_tools_signal \
 	vshadow_test_volume
 
 vshadow_test_block_SOURCES = \
@@ -170,6 +181,7 @@ vshadow_test_io_handle_LDADD = \
 	@LIBCERROR_LIBADD@
 
 vshadow_test_notify_SOURCES = \
+	vshadow_test_function_hooks.c vshadow_test_function_hooks.h \
 	vshadow_test_libcerror.h \
 	vshadow_test_libvshadow.h \
 	vshadow_test_macros.h \
@@ -273,6 +285,153 @@ vshadow_test_support_LDADD = \
 	@LIBCNOTIFY_LIBADD@ \
 	@LIBCLOCALE_LIBADD@ \
 	@LIBCDATA_LIBADD@ \
+	../libvshadow/libvshadow.la \
+	@LIBCERROR_LIBADD@
+
+vshadow_test_tools_byte_size_string_SOURCES = \
+	../vshadowtools/byte_size_string.c ../vshadowtools/byte_size_string.h \
+	vshadow_test_libcerror.h \
+	vshadow_test_macros.h \
+	vshadow_test_tools_byte_size_string.c \
+	vshadow_test_unused.h
+
+vshadow_test_tools_byte_size_string_LDADD = \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	../libvshadow/libvshadow.la \
+	@LIBCERROR_LIBADD@
+
+vshadow_test_tools_debug_handle_SOURCES = \
+	../vshadowtools/debug_handle.c ../vshadowtools/debug_handle.h \
+	vshadow_test_libcerror.h \
+	vshadow_test_macros.h \
+	vshadow_test_memory.c vshadow_test_memory.h \
+	vshadow_test_tools_data.c vshadow_test_tools_data.h \
+	vshadow_test_tools_debug_handle.c \
+	vshadow_test_unused.h
+
+vshadow_test_tools_debug_handle_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libvshadow/libvshadow.la \
+	@LIBCERROR_LIBADD@
+
+vshadow_test_tools_getopt_SOURCES = \
+	../vshadowtools/vshadowtools_getopt.c ../vshadowtools/vshadowtools_getopt.h \
+	vshadow_test_macros.h \
+	vshadow_test_tools_getopt.c \
+	vshadow_test_unused.h
+
+vshadow_test_tools_getopt_LDADD = \
+	@LIBCNOTIFY_LIBADD@ \
+	../libvshadow/libvshadow.la \
+	@LIBCERROR_LIBADD@
+
+vshadow_test_tools_info_handle_SOURCES = \
+	../vshadowtools/byte_size_string.c ../vshadowtools/byte_size_string.h \
+	../vshadowtools/info_handle.c ../vshadowtools/info_handle.h \
+	vshadow_test_libcerror.h \
+	vshadow_test_macros.h \
+	vshadow_test_memory.c vshadow_test_memory.h \
+	vshadow_test_tools_data.c vshadow_test_tools_data.h \
+	vshadow_test_tools_info_handle.c \
+	vshadow_test_unused.h
+
+vshadow_test_tools_info_handle_LDADD = \
+	@LIBFGUID_LIBADD@ \
+	@LIBFDATETIME_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libvshadow/libvshadow.la \
+	@LIBCERROR_LIBADD@
+
+vshadow_test_tools_mount_file_entry_SOURCES = \
+	../vshadowtools/mount_file_entry.c ../vshadowtools/mount_file_entry.h \
+	../vshadowtools/mount_file_system.c ../vshadowtools/mount_file_system.h \
+	vshadow_test_libcerror.h \
+	vshadow_test_libvshadow.h \
+	vshadow_test_macros.h \
+	vshadow_test_memory.c vshadow_test_memory.h \
+	vshadow_test_tools_data.c vshadow_test_tools_data.h \
+	vshadow_test_tools_mount_file_entry.c \
+	vshadow_test_unused.h
+
+vshadow_test_tools_mount_file_entry_LDADD = \
+	@LIBCDATA_LIBADD@ \
+	../libvshadow/libvshadow.la \
+	@LIBCERROR_LIBADD@
+
+vshadow_test_tools_mount_file_system_SOURCES = \
+	../vshadowtools/mount_file_system.c ../vshadowtools/mount_file_system.h \
+	vshadow_test_libcerror.h \
+	vshadow_test_libvshadow.h \
+	vshadow_test_macros.h \
+	vshadow_test_memory.c vshadow_test_memory.h \
+	vshadow_test_tools_data.c vshadow_test_tools_data.h \
+	vshadow_test_tools_mount_file_system.c \
+	vshadow_test_unused.h
+
+vshadow_test_tools_mount_file_system_LDADD = \
+	@LIBCDATA_LIBADD@ \
+	../libvshadow/libvshadow.la \
+	@LIBCERROR_LIBADD@
+
+vshadow_test_tools_mount_handle_SOURCES = \
+	../vshadowtools/mount_file_entry.c ../vshadowtools/mount_file_entry.h \
+	../vshadowtools/mount_file_system.c ../vshadowtools/mount_file_system.h \
+	../vshadowtools/mount_handle.c ../vshadowtools/mount_handle.h \
+	vshadow_test_libcerror.h \
+	vshadow_test_macros.h \
+	vshadow_test_memory.c vshadow_test_memory.h \
+	vshadow_test_tools_data.c vshadow_test_tools_data.h \
+	vshadow_test_tools_mount_handle.c \
+	vshadow_test_unused.h
+
+vshadow_test_tools_mount_handle_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libvshadow/libvshadow.la \
+	@LIBCERROR_LIBADD@
+
+vshadow_test_tools_output_SOURCES = \
+	../vshadowtools/vshadowtools_output.c ../vshadowtools/vshadowtools_output.h \
+	vshadow_test_libcerror.h \
+	vshadow_test_macros.h \
+	vshadow_test_tools_output.c \
+	vshadow_test_unused.h
+
+vshadow_test_tools_output_LDADD = \
+	../libvshadow/libvshadow.la \
+	@LIBCERROR_LIBADD@ \
+	@LIBINTL@
+
+vshadow_test_tools_signal_SOURCES = \
+	../vshadowtools/vshadowtools_signal.c ../vshadowtools/vshadowtools_signal.h \
+	vshadow_test_function_hooks.c vshadow_test_function_hooks.h \
+	vshadow_test_libcerror.h \
+	vshadow_test_macros.h \
+	vshadow_test_tools_signal.c \
+	vshadow_test_unused.h
+
+vshadow_test_tools_signal_LDADD = \
 	../libvshadow/libvshadow.la \
 	@LIBCERROR_LIBADD@
 
@@ -386,9 +545,11 @@ EXTRA_DIST = \
 CLEANFILES = \
 	$(check_AUTOTESTS) \
 	*.exe \
+	*.raw \
 	*.tmp \
 	notify_stream.log \
-	test_inputs_*.at
+	test_inputs_*.at \
+	vshadow_test_tools_*.log
 
 DISTCLEANFILES = \
 	*.log \

@@ -94,7 +94,12 @@ int libvshadow_block_descriptor_initialize(
 		 "%s: unable to clear block descriptor.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *block_descriptor );
+
+		*block_descriptor = NULL;
+
+		return( -1 );
 	}
 	( *block_descriptor )->index         = -1;
 	( *block_descriptor )->reverse_index = -1;
@@ -361,8 +366,8 @@ int libvshadow_block_descriptor_read_data(
 	}
 	if( memory_compare(
 	     data,
-             vshadow_empty_store_block_list_entry,
-             sizeof( vshadow_store_block_list_entry_t ) ) == 0 )
+	     vshadow_empty_store_block_list_entry,
+	     sizeof( vshadow_store_block_list_entry_t ) ) == 0 )
 	{
 		return( 0 );
 	}

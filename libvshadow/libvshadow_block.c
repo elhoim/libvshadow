@@ -100,7 +100,10 @@ int libvshadow_block_initialize(
 		 "%s: unable to clear block.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 internal_block );
+
+		return( -1 );
 	}
 	internal_block->block_descriptor = block_descriptor;
 
