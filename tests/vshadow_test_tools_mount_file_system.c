@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #endif
 
+#include "vshadow_test_function_hooks.h"
 #include "vshadow_test_libcerror.h"
 #include "vshadow_test_libvshadow.h"
 #include "vshadow_test_macros.h"
@@ -1043,6 +1044,306 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the error cases of the mount file system functions
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_tools_mount_file_system_errors(
+     void )
+{
+	/* A volume without an IO handle
+	 */
+	uint64_t volume_data[ 128 ];
+
+	libcerror_error_t *error         = NULL;
+	libcdata_array_t *stores_array   = NULL;
+	mount_file_system_t *file_system = NULL;
+	int result                       = 0;
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+	int number_of_stores             = 0;
+	int store_index                  = 0;
+#endif
+#if defined( HAVE_VSHADOW_TEST_MEMORY ) && !defined( __OPTIMIZE__ )
+	system_character_t path[ 32 ];
+#endif
+
+	/* Initialize test
+	 */
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset",
+	 memory_set(
+	  volume_data,
+	  0,
+	  1024 ) );
+
+	result = mount_file_system_initialize(
+	          &file_system,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test signal abort with a volume that cannot be signalled
+	 */
+	file_system->vshadow_volume = (libvshadow_volume_t *) volume_data;
+
+	result = mount_file_system_signal_abort(
+	          file_system,
+	          &error );
+
+	file_system->vshadow_volume = NULL;
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test functions with a missing stores array
+	 */
+	stores_array              = file_system->stores_array;
+	file_system->stores_array = NULL;
+
+	result = mount_file_system_append_store(
+	          file_system,
+	          (libvshadow_store_t *) volume_data,
+	          &error );
+
+	file_system->stores_array = stores_array;
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+
+	/* Test append store with realloc failing
+	 */
+	for( store_index = 0;
+	     store_index < 64;
+	     store_index++ )
+	{
+		vshadow_test_realloc_attempts_before_fail = 0;
+
+		result = mount_file_system_append_store(
+		          file_system,
+		          (libvshadow_store_t *) volume_data,
+		          &error );
+
+		if( vshadow_test_realloc_attempts_before_fail == -1 )
+		{
+			break;
+		}
+		vshadow_test_realloc_attempts_before_fail = -1;
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	/* The realloc failure cannot be triggered in every build
+	 */
+	if( error != NULL )
+	{
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = mount_file_system_get_number_of_stores(
+	          file_system,
+	          &number_of_stores,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#endif /* defined( HAVE_VSHADOW_TEST_MEMORY ) */
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY ) && !defined( __OPTIMIZE__ )
+
+	/* Test copying the path prefix with memcpy failing
+	 */
+	vshadow_test_memcpy_attempts_before_fail = 0;
+
+	result = mount_file_system_set_path_prefix(
+	          file_system,
+	          _SYSTEM_STRING( "/vss" ),
+	          5,
+	          &error );
+
+	if( vshadow_test_memcpy_attempts_before_fail != -1 )
+	{
+		vshadow_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		result = mount_file_system_set_path_prefix(
+		          file_system,
+		          _SYSTEM_STRING( "/vss" ),
+		          5,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+
+	vshadow_test_memcpy_attempts_before_fail = 0;
+
+	result = mount_file_system_get_path_from_store_index(
+	          file_system,
+	          0,
+	          path,
+	          32,
+	          &error );
+
+	if( vshadow_test_memcpy_attempts_before_fail != -1 )
+	{
+		vshadow_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+#endif /* defined( HAVE_VSHADOW_TEST_MEMORY ) && !defined( __OPTIMIZE__ ) */
+
+	/* Clean up
+	 */
+	result = mount_file_system_free(
+	          &file_system,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_system != NULL )
+	{
+		mount_file_system_free(
+		 &file_system,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#if defined( VSHADOW_TEST_FUNCTION_HOOKS ) && defined( HAVE_CLOCK_GETTIME )
+
+/* Tests the mount_file_system_initialize function with clock_gettime failing
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_tools_mount_file_system_initialize_failing_clock_gettime(
+     void )
+{
+	libcerror_error_t *error         = NULL;
+	mount_file_system_t *file_system = NULL;
+	int result                       = 0;
+
+	vshadow_test_clock_gettime_attempts_before_fail = 0;
+
+	result = mount_file_system_initialize(
+	          &file_system,
+	          &error );
+
+	if( vshadow_test_clock_gettime_attempts_before_fail != -1 )
+	{
+		vshadow_test_clock_gettime_attempts_before_fail = -1;
+
+		mount_file_system_free(
+		 &file_system,
+		 NULL );
+	}
+	else
+	{
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSHADOW_TEST_ASSERT_IS_NULL(
+		 "file_system",
+		 file_system );
+
+		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_system != NULL )
+	{
+		mount_file_system_free(
+		 &file_system,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( VSHADOW_TEST_FUNCTION_HOOKS ) && defined( HAVE_CLOCK_GETTIME ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1069,6 +1370,18 @@ int main(
 	VSHADOW_TEST_RUN(
 	 "mount_file_system_operations",
 	 vshadow_test_tools_mount_file_system_operations );
+
+	VSHADOW_TEST_RUN(
+	 "mount_file_system_errors",
+	 vshadow_test_tools_mount_file_system_errors );
+
+#if defined( VSHADOW_TEST_FUNCTION_HOOKS ) && defined( HAVE_CLOCK_GETTIME )
+
+	VSHADOW_TEST_RUN(
+	 "mount_file_system_initialize with clock_gettime failing",
+	 vshadow_test_tools_mount_file_system_initialize_failing_clock_gettime );
+
+#endif /* defined( VSHADOW_TEST_FUNCTION_HOOKS ) && defined( HAVE_CLOCK_GETTIME ) */
 
 	return( EXIT_SUCCESS );
 

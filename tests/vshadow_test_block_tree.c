@@ -2165,6 +2165,395 @@ on_error:
 	return( 0 );
 }
 
+/* Frees a block descriptor and reports that freeing it failed
+ * Returns -1
+ */
+int vshadow_test_block_tree_failing_value_free(
+     libvshadow_block_descriptor_t **block_descriptor,
+     libcerror_error_t **error )
+{
+	libvshadow_block_descriptor_free(
+	 block_descriptor,
+	 NULL );
+
+	libcerror_error_set(
+	 error,
+	 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+	 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+	 "unable to free value." );
+
+	return( -1 );
+}
+
+/* Tests the error paths of the block tree functions
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_block_tree_error_paths(
+     void )
+{
+	libcerror_error_t *error                                 = NULL;
+	libvshadow_block_descriptor_t *block_descriptor          = NULL;
+	libvshadow_block_descriptor_t *existing_block_descriptor = NULL;
+	libvshadow_block_descriptor_t *new_block_descriptor      = NULL;
+	libvshadow_block_descriptor_t *tree_block_descriptor     = NULL;
+	libvshadow_block_tree_node_t *leaf_node                  = NULL;
+	libvshadow_block_tree_t *forward_block_tree              = NULL;
+	libvshadow_block_tree_t *reverse_block_tree              = NULL;
+	int result                                               = 0;
+	int test_number                                          = 0;
+
+	/* Test with a value free function that fails, for a tree with a leaf root node
+	 * and for a tree with branch nodes
+	 */
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		result = libvshadow_block_tree_initialize(
+		          &forward_block_tree,
+		          ( test_number == 0 ) ? 0x10000 : 0x10000000,
+		          0x4000,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvshadow_block_descriptor_initialize(
+		          &block_descriptor,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvshadow_block_tree_insert_block_descriptor_by_offset(
+		          forward_block_tree,
+		          0x4000,
+		          block_descriptor,
+		          &( block_descriptor->index ),
+		          &leaf_node,
+		          &existing_block_descriptor,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		block_descriptor = NULL;
+
+		result = libvshadow_block_tree_free(
+		          &forward_block_tree,
+		          (int (*)(intptr_t **, libcerror_error_t **)) &vshadow_test_block_tree_failing_value_free,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test removing a block descriptor at an offset beyond the tree
+	 */
+	result = libvshadow_block_tree_initialize(
+	          &forward_block_tree,
+	          0x10000,
+	          0x4000,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_block_tree_remove_block_descriptor_by_offset(
+	          forward_block_tree,
+	          0x100000,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test with a reverse block tree that does not contain the block descriptor at
+	 * its relative offset
+	 */
+	result = libvshadow_block_tree_initialize(
+	          &reverse_block_tree,
+	          0x10000,
+	          0x4000,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_block_descriptor_initialize(
+	          &block_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	block_descriptor->original_offset = 0x4000;
+	block_descriptor->relative_offset = 0x8000;
+
+	result = libvshadow_block_tree_insert_block_descriptor_by_offset(
+	          reverse_block_tree,
+	          0x4000,
+	          block_descriptor,
+	          &( block_descriptor->reverse_index ),
+	          &leaf_node,
+	          &existing_block_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	block_descriptor = NULL;
+
+	result = libvshadow_block_descriptor_initialize(
+	          &new_block_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	new_block_descriptor->original_offset = 0x4000;
+
+	result = libvshadow_block_tree_insert(
+	          forward_block_tree,
+	          reverse_block_tree,
+	          new_block_descriptor,
+	          0,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_block_tree_free(
+	          &reverse_block_tree,
+	          (int (*)(intptr_t **, libcerror_error_t **)) &libvshadow_block_descriptor_free_reverse,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test with an existing block descriptor that is an overlay which has an overlay
+	 * and with one that is missing from the reverse block tree
+	 */
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		result = libvshadow_block_tree_free(
+		          &forward_block_tree,
+		          (int (*)(intptr_t **, libcerror_error_t **)) &libvshadow_block_descriptor_free,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvshadow_block_tree_initialize(
+		          &forward_block_tree,
+		          0x10000,
+		          0x4000,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvshadow_block_tree_initialize(
+		          &reverse_block_tree,
+		          0x10000,
+		          0x4000,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvshadow_block_descriptor_initialize(
+		          &block_descriptor,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		block_descriptor->original_offset = 0x4000;
+		block_descriptor->relative_offset = 0x8000;
+		block_descriptor->flags           = LIBVSHADOW_BLOCK_FLAG_IS_OVERLAY;
+
+		if( test_number == 0 )
+		{
+			result = libvshadow_block_descriptor_initialize(
+			          &( block_descriptor->overlay ),
+			          &error );
+
+			VSHADOW_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		result = libvshadow_block_tree_insert_block_descriptor_by_offset(
+		          forward_block_tree,
+		          0x4000,
+		          block_descriptor,
+		          &( block_descriptor->index ),
+		          &leaf_node,
+		          &existing_block_descriptor,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		tree_block_descriptor = block_descriptor;
+		block_descriptor      = NULL;
+
+		if( test_number == 1 )
+		{
+			tree_block_descriptor->reverse_index = 2;
+		}
+		result = libvshadow_block_tree_insert(
+		          forward_block_tree,
+		          reverse_block_tree,
+		          new_block_descriptor,
+		          0,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		/* The tree no longer refers to the existing block descriptor
+		 */
+		result = libvshadow_block_descriptor_free(
+		          &tree_block_descriptor,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvshadow_block_tree_free(
+		          &reverse_block_tree,
+		          (int (*)(intptr_t **, libcerror_error_t **)) &libvshadow_block_descriptor_free_reverse,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	result = libvshadow_block_descriptor_free(
+	          &new_block_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_block_tree_free(
+	          &forward_block_tree,
+	          (int (*)(intptr_t **, libcerror_error_t **)) &libvshadow_block_descriptor_free,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( block_descriptor != NULL )
+	{
+		libvshadow_block_descriptor_free(
+		 &block_descriptor,
+		 NULL );
+	}
+	if( new_block_descriptor != NULL )
+	{
+		libvshadow_block_descriptor_free(
+		 &new_block_descriptor,
+		 NULL );
+	}
+	if( reverse_block_tree != NULL )
+	{
+		libvshadow_block_tree_free(
+		 &reverse_block_tree,
+		 (int (*)(intptr_t **, libcerror_error_t **)) &libvshadow_block_descriptor_free_reverse,
+		 NULL );
+	}
+	if( forward_block_tree != NULL )
+	{
+		libvshadow_block_tree_free(
+		 &forward_block_tree,
+		 (int (*)(intptr_t **, libcerror_error_t **)) &libvshadow_block_descriptor_free,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
 
 /* The main program
@@ -2183,6 +2572,10 @@ int main(
 	VSHADOW_TEST_UNREFERENCED_PARAMETER( argv )
 
 #if defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT )
+
+	VSHADOW_TEST_RUN(
+	 "libvshadow_block_tree_error_paths",
+	 vshadow_test_block_tree_error_paths );
 
 	VSHADOW_TEST_RUN(
 	 "libvshadow_block_tree_initialize",

@@ -32,13 +32,17 @@
 #include <stdlib.h>
 #endif
 
+#include "vshadow_test_data.h"
 #include "vshadow_test_functions.h"
 #include "vshadow_test_getopt.h"
 #include "vshadow_test_libbfio.h"
+#include "vshadow_test_libcdata.h"
 #include "vshadow_test_libcerror.h"
 #include "vshadow_test_libvshadow.h"
 #include "vshadow_test_macros.h"
 #include "vshadow_test_memory.h"
+#include "vshadow_test_rwlock.h"
+#include "vshadow_test_unused.h"
 
 #include "../libvshadow/libvshadow_definitions.h"
 #include "../libvshadow/libvshadow_io_handle.h"
@@ -3341,6 +3345,991 @@ on_error:
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
 
+#if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+
+/* Performs an operation on a volume
+ * Returns 1 if successful or -1 on error
+ */
+int vshadow_test_volume_perform_operation(
+     libvshadow_volume_t **volume,
+     libbfio_handle_t *file_io_handle,
+     const char *filename,
+     int operation,
+     libcerror_error_t **error )
+{
+	uint8_t identifier[ 16 ];
+
+	libvshadow_store_t *store = NULL;
+	size64_t size             = 0;
+	int number_of_stores      = 0;
+	int result                = -1;
+
+	switch( operation )
+	{
+		case 0:
+			result = libvshadow_volume_initialize(
+			          volume,
+			          error );
+
+			break;
+
+		case 1:
+			result = libvshadow_volume_open_file_io_handle(
+			          *volume,
+			          file_io_handle,
+			          LIBVSHADOW_OPEN_READ,
+			          error );
+
+			break;
+
+		case 2:
+			result = libvshadow_volume_open(
+			          *volume,
+			          filename,
+			          LIBVSHADOW_OPEN_READ,
+			          error );
+
+			break;
+
+		case 3:
+			result = libvshadow_volume_get_size(
+			          *volume,
+			          &size,
+			          error );
+
+			break;
+
+		case 4:
+			result = libvshadow_volume_get_number_of_stores(
+			          *volume,
+			          &number_of_stores,
+			          error );
+
+			break;
+
+		case 5:
+			result = libvshadow_volume_get_store(
+			          *volume,
+			          0,
+			          &store,
+			          error );
+
+			if( store != NULL )
+			{
+				if( libvshadow_store_free(
+				     &store,
+				     error ) != 1 )
+				{
+					result = -1;
+				}
+			}
+			break;
+
+		case 6:
+			result = libvshadow_volume_get_store_identifier(
+			          *volume,
+			          0,
+			          identifier,
+			          16,
+			          error );
+
+			break;
+
+		case 7:
+			if( libvshadow_volume_close(
+			     *volume,
+			     error ) == 0 )
+			{
+				result = 1;
+			}
+			break;
+
+		case 8:
+			result = libvshadow_volume_free(
+			          volume,
+			          error );
+
+			break;
+
+		case 9:
+			result = libvshadow_check_volume_signature(
+			          filename,
+			          error );
+
+			break;
+
+		case 10:
+			result = libvshadow_check_volume_signature_file_io_handle(
+			          file_io_handle,
+			          error );
+
+			break;
+	}
+	return( result );
+}
+
+/* Tests the volume functions with failing memory and read/write lock functions
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_volume_failing_functions(
+     void )
+{
+	const char *filename             = "vshadow_test_volume_synthetic.raw";
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libvshadow_volume_t *volume      = NULL;
+	uint8_t *volume_data             = NULL;
+	int *fault_counter               = NULL;
+	int fault_triggered              = 0;
+	int fault_type                   = 0;
+	int number_of_fault_types        = 0;
+	int operation                    = 0;
+	int result                       = 0;
+	int test_number                  = 0;
+
+	volume_data = (uint8_t *) memory_allocate(
+	                           VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_data",
+	 volume_data );
+
+	result = vshadow_test_data_create_volume(
+	          volume_data,
+	          VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = vshadow_test_data_write_file(
+	          filename,
+	          volume_data,
+	          VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	for( operation = 0;
+	     operation < 11;
+	     operation++ )
+	{
+		/* Opening a volume is tested with failing memory functions
+		 */
+		if( ( operation == 1 )
+		 || ( operation == 2 ) )
+		{
+			number_of_fault_types = VSHADOW_TEST_NUMBER_OF_MEMORY_FAULT_TYPES;
+		}
+		else
+		{
+			number_of_fault_types = VSHADOW_TEST_NUMBER_OF_FAULT_TYPES;
+		}
+		for( fault_type = 0;
+		     fault_type < number_of_fault_types;
+		     fault_type++ )
+		{
+			fault_counter = vshadow_test_get_fault_counter(
+			                 fault_type );
+
+			if( fault_counter == NULL )
+			{
+				continue;
+			}
+			test_number = 0;
+
+			do
+			{
+				result = libbfio_memory_range_initialize(
+				          &file_io_handle,
+				          &error );
+
+				VSHADOW_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				result = libbfio_memory_range_set(
+				          file_io_handle,
+				          volume_data,
+				          VSHADOW_TEST_DATA_VOLUME_SIZE,
+				          &error );
+
+				VSHADOW_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				if( operation != 0 )
+				{
+					result = libvshadow_volume_initialize(
+					          &volume,
+					          &error );
+
+					VSHADOW_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 1 );
+				}
+				if( ( operation >= 3 )
+				 && ( operation <= 8 ) )
+				{
+					result = libvshadow_volume_open_file_io_handle(
+					          volume,
+					          file_io_handle,
+					          LIBVSHADOW_OPEN_READ,
+					          &error );
+
+					VSHADOW_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 1 );
+				}
+				*fault_counter = test_number;
+
+				result = vshadow_test_volume_perform_operation(
+				          &volume,
+				          file_io_handle,
+				          filename,
+				          operation,
+				          &error );
+
+				fault_triggered = ( *fault_counter == -1 );
+				*fault_counter  = -1;
+
+				if( fault_triggered != 0 )
+				{
+					VSHADOW_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 -1 );
+
+					VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+					 "error",
+					 error );
+
+					libcerror_error_free(
+					 &error );
+				}
+				else
+				{
+					VSHADOW_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 1 );
+
+					VSHADOW_TEST_ASSERT_IS_NULL(
+					 "error",
+					 error );
+				}
+				if( volume != NULL )
+				{
+					result = libvshadow_volume_free(
+					          &volume,
+					          &error );
+
+					VSHADOW_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 1 );
+				}
+				result = libbfio_handle_free(
+				          &file_io_handle,
+				          &error );
+
+				VSHADOW_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				test_number++;
+			}
+			while( fault_triggered != 0 );
+		}
+	}
+	memory_free(
+	 volume_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( volume != NULL )
+	{
+		libvshadow_volume_free(
+		 &volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( volume_data != NULL )
+	{
+		memory_free(
+		 volume_data );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_VSHADOW_TEST_MEMORY ) */
+
+typedef struct vshadow_test_volume_io_handle vshadow_test_volume_io_handle_t;
+
+/* An IO handle of which functions can be made to fail
+ */
+struct vshadow_test_volume_io_handle
+{
+	const uint8_t *data;
+	size64_t size;
+	off64_t offset;
+	int is_open;
+	int fail_is_open;
+	int fail_close;
+};
+
+/* Opens the IO handle
+ * Returns 1 if successful or -1 on error
+ */
+int vshadow_test_volume_io_handle_open(
+     intptr_t *io_handle,
+     int access_flags VSHADOW_TEST_ATTRIBUTE_UNUSED,
+     libcerror_error_t **error VSHADOW_TEST_ATTRIBUTE_UNUSED )
+{
+	VSHADOW_TEST_UNREFERENCED_PARAMETER( access_flags )
+	VSHADOW_TEST_UNREFERENCED_PARAMETER( error )
+
+	( (vshadow_test_volume_io_handle_t *) io_handle )->is_open = 1;
+
+	return( 1 );
+}
+
+/* Closes the IO handle
+ * Returns 0 if successful or -1 on error
+ */
+int vshadow_test_volume_io_handle_close(
+     intptr_t *io_handle,
+     libcerror_error_t **error )
+{
+	if( ( (vshadow_test_volume_io_handle_t *) io_handle )->fail_close != 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_CLOSE_FAILED,
+		 "unable to close." );
+
+		return( -1 );
+	}
+	( (vshadow_test_volume_io_handle_t *) io_handle )->is_open = 0;
+
+	return( 0 );
+}
+
+/* Reads from the IO handle
+ * Returns the number of bytes read or -1 on error
+ */
+ssize_t vshadow_test_volume_io_handle_read(
+         intptr_t *io_handle,
+         uint8_t *buffer,
+         size_t size,
+         libcerror_error_t **error VSHADOW_TEST_ATTRIBUTE_UNUSED )
+{
+	vshadow_test_volume_io_handle_t *safe_io_handle = NULL;
+
+	VSHADOW_TEST_UNREFERENCED_PARAMETER( error )
+
+	safe_io_handle = (vshadow_test_volume_io_handle_t *) io_handle;
+
+	if( (size64_t) safe_io_handle->offset >= safe_io_handle->size )
+	{
+		return( 0 );
+	}
+	if( (size64_t) size > ( safe_io_handle->size - safe_io_handle->offset ) )
+	{
+		size = (size_t) ( safe_io_handle->size - safe_io_handle->offset );
+	}
+	if( memory_copy(
+	     buffer,
+	     &( safe_io_handle->data[ safe_io_handle->offset ] ),
+	     size ) == NULL )
+	{
+		return( -1 );
+	}
+	safe_io_handle->offset += size;
+
+	return( (ssize_t) size );
+}
+
+/* Seeks an offset in the IO handle
+ * Returns the offset or -1 on error
+ */
+off64_t vshadow_test_volume_io_handle_seek_offset(
+         intptr_t *io_handle,
+         off64_t offset,
+         int whence,
+         libcerror_error_t **error VSHADOW_TEST_ATTRIBUTE_UNUSED )
+{
+	VSHADOW_TEST_UNREFERENCED_PARAMETER( error )
+
+	if( whence != SEEK_SET )
+	{
+		return( -1 );
+	}
+	( (vshadow_test_volume_io_handle_t *) io_handle )->offset = offset;
+
+	return( offset );
+}
+
+/* Determines if the IO handle is open
+ * Returns 1 if open, 0 if not or -1 on error
+ */
+int vshadow_test_volume_io_handle_is_open(
+     intptr_t *io_handle,
+     libcerror_error_t **error )
+{
+	if( ( (vshadow_test_volume_io_handle_t *) io_handle )->fail_is_open != 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_GENERIC,
+		 "unable to determine if open." );
+
+		return( -1 );
+	}
+	return( ( (vshadow_test_volume_io_handle_t *) io_handle )->is_open );
+}
+
+/* Retrieves the size of the IO handle
+ * Returns 1 if successful or -1 on error
+ */
+int vshadow_test_volume_io_handle_get_size(
+     intptr_t *io_handle,
+     size64_t *size,
+     libcerror_error_t **error VSHADOW_TEST_ATTRIBUTE_UNUSED )
+{
+	VSHADOW_TEST_UNREFERENCED_PARAMETER( error )
+
+	*size = ( (vshadow_test_volume_io_handle_t *) io_handle )->size;
+
+	return( 1 );
+}
+
+/* Tests the volume functions with a file IO handle that fails
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_volume_failing_file_io_handle(
+     void )
+{
+	vshadow_test_volume_io_handle_t io_handle = { NULL, VSHADOW_TEST_DATA_VOLUME_SIZE, 0, 0, 0, 0 };
+
+	libbfio_handle_t *file_io_handle          = NULL;
+	libcerror_error_t *error                  = NULL;
+	libvshadow_volume_t *volume               = NULL;
+	uint8_t *volume_data                      = NULL;
+	int result                                = 0;
+
+	volume_data = (uint8_t *) memory_allocate(
+	                           VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_data",
+	 volume_data );
+
+	result = vshadow_test_data_create_volume(
+	          volume_data,
+	          VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	io_handle.data = volume_data;
+
+	result = libbfio_handle_initialize(
+	          &file_io_handle,
+	          (intptr_t *) &io_handle,
+	          NULL,
+	          NULL,
+	          &vshadow_test_volume_io_handle_open,
+	          &vshadow_test_volume_io_handle_close,
+	          &vshadow_test_volume_io_handle_read,
+	          NULL,
+	          &vshadow_test_volume_io_handle_seek_offset,
+	          NULL,
+	          &vshadow_test_volume_io_handle_is_open,
+	          &vshadow_test_volume_io_handle_get_size,
+	          0,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test with determining if the file IO handle is open failing
+	 */
+	io_handle.fail_is_open = 1;
+
+	result = libvshadow_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSHADOW_OPEN_READ,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	io_handle.fail_is_open = 0;
+
+	/* Test with closing the file IO handle failing
+	 */
+	io_handle.fail_close = 1;
+
+	result = libvshadow_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	io_handle.is_open    = 0;
+	io_handle.fail_close = 0;
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_handle_initialize(
+	          &file_io_handle,
+	          (intptr_t *) &io_handle,
+	          NULL,
+	          NULL,
+	          &vshadow_test_volume_io_handle_open,
+	          &vshadow_test_volume_io_handle_close,
+	          &vshadow_test_volume_io_handle_read,
+	          NULL,
+	          &vshadow_test_volume_io_handle_seek_offset,
+	          NULL,
+	          &vshadow_test_volume_io_handle_is_open,
+	          &vshadow_test_volume_io_handle_get_size,
+	          0,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSHADOW_OPEN_READ,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	io_handle.fail_close = 1;
+
+	result = libvshadow_volume_close(
+	          volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	io_handle.fail_close = 0;
+
+	result = libvshadow_volume_free(
+	          &volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 volume_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( volume != NULL )
+	{
+		libvshadow_volume_free(
+		 &volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( volume_data != NULL )
+	{
+		memory_free(
+		 volume_data );
+	}
+	return( 0 );
+}
+
+#endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
+
+#if defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT )
+
+/* Tests the error paths that depend on the internal values of a volume
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_volume_internal_error_paths(
+     void )
+{
+	libbfio_handle_t *file_io_handle              = NULL;
+	libcerror_error_t *error                      = NULL;
+	libvshadow_internal_volume_t *internal_volume = NULL;
+	libvshadow_volume_t *volume                   = NULL;
+	uint8_t *volume_data                          = NULL;
+	int entry_index                               = 0;
+	int result                                    = 0;
+
+	volume_data = (uint8_t *) memory_allocate(
+	                           VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_data",
+	 volume_data );
+
+	result = vshadow_test_data_create_volume(
+	          volume_data,
+	          VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          volume_data,
+	          VSHADOW_TEST_DATA_VOLUME_SIZE,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_handle_open(
+	          file_io_handle,
+	          LIBBFIO_OPEN_READ,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test closing with a file IO handle, created by the library, that cannot be freed
+	 */
+	result = libvshadow_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSHADOW_OPEN_READ,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	internal_volume = (libvshadow_internal_volume_t *) volume;
+
+	internal_volume->file_io_handle = NULL;
+
+	result = vshadow_test_data_create_failing_file_io_handle(
+	          &( internal_volume->file_io_handle ),
+	          1,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	internal_volume->file_io_handle_created_in_library = 1;
+
+	result = libvshadow_volume_close(
+	          volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_volume_free(
+	          &volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#if defined( HAVE_VSHADOW_TEST_RWLOCK )
+
+	/* Test freeing store descriptors of which the read/write lock cannot be destroyed
+	 */
+	result = libvshadow_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_volume_open_read(
+	          (libvshadow_internal_volume_t *) volume,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	vshadow_test_pthread_rwlock_destroy_attempts_before_fail = 1;
+
+	result = libvshadow_volume_free(
+	          &volume,
+	          &error );
+
+	if( vshadow_test_pthread_rwlock_destroy_attempts_before_fail != -1 )
+	{
+		vshadow_test_pthread_rwlock_destroy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSHADOW_TEST_ASSERT_IS_NULL(
+		 "volume",
+		 volume );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSHADOW_TEST_RWLOCK ) */
+
+	/* Test reading with a store descriptors array that contains an empty entry
+	 */
+	result = libvshadow_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	internal_volume = (libvshadow_internal_volume_t *) volume;
+
+	result = libcdata_array_append_entry(
+	          internal_volume->store_descriptors_array,
+	          &entry_index,
+	          NULL,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_volume_open_read(
+	          internal_volume,
+	          file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_volume_free(
+	          &volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 volume_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( volume != NULL )
+	{
+		libvshadow_volume_free(
+		 &volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( volume_data != NULL )
+	{
+		memory_free(
+		 volume_data );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -3438,6 +4427,26 @@ int main(
 #endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
+	VSHADOW_TEST_RUN(
+	 "libvshadow_volume_failing_file_io_handle",
+	 vshadow_test_volume_failing_file_io_handle );
+
+#if defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT )
+
+	VSHADOW_TEST_RUN(
+	 "libvshadow_volume_internal_error_paths",
+	 vshadow_test_volume_internal_error_paths );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+
+	VSHADOW_TEST_RUN(
+	 "libvshadow_volume_failing_functions",
+	 vshadow_test_volume_failing_functions );
+
+#endif /* defined( HAVE_VSHADOW_TEST_MEMORY ) */
+
 	if( source != NULL )
 	{
 		result = libbfio_file_range_initialize(

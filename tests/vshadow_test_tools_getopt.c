@@ -511,6 +511,111 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the vshadowtools_getopt_usage_fprint function with options that do not fit on a line
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_tools_getopt_usage_fprint_line_wrapping(
+     void )
+{
+	/* The name of the first option is longer than a line
+	 */
+	vshadowtools_option_t options[ 3 ] = {
+		{ 'a', "an_argument_name_that_is_much_longer_than_the_maximum_number_of_characters_of_a_line_of_the_usage", "first" },
+		{ 'c', NULL, "second" },
+		{ 0, "source", "third" } };
+
+	char buffer[ 2048 ];
+
+	FILE *file_stream = NULL;
+	size_t read_count = 0;
+	int result        = 0;
+
+	file_stream = file_stream_open(
+	               "vshadow_test_tools_getopt_wrapping.log",
+	               FILE_STREAM_OPEN_WRITE );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	vshadowtools_getopt_usage_fprint(
+	 file_stream,
+	 "vshadowtest",
+	 "Test description",
+	 options,
+	 3 );
+
+	result = file_stream_close(
+	          file_stream );
+
+	file_stream = NULL;
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	file_stream = file_stream_open(
+	               "vshadow_test_tools_getopt_wrapping.log",
+	               FILE_STREAM_OPEN_READ );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	read_count = file_stream_read(
+	              file_stream,
+	              buffer,
+	              2047 );
+
+	VSHADOW_TEST_ASSERT_GREATER_THAN_INT(
+	 "read_count",
+	 (int) read_count,
+	 0 );
+
+	buffer[ read_count ] = 0;
+
+	result = file_stream_close(
+	          file_stream );
+
+	file_stream = NULL;
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* The continuation lines are indented by the length of "Usage: vshadowtest"
+	 */
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "option with argument",
+	 strstr(
+	  buffer,
+	  "\n                   [ -a an_argument_name_that_is_much_longer" ) );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "options without argument",
+	 strstr(
+	  buffer,
+	  "\n                   [ -c ]" ) );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "fixed position argument",
+	 strstr(
+	  buffer,
+	  "\n                   source\n" ) );
+
+	return( 1 );
+
+on_error:
+	if( file_stream != NULL )
+	{
+		file_stream_close(
+		 file_stream );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -537,6 +642,10 @@ int main(
 	VSHADOW_TEST_RUN(
 	 "vshadowtools_getopt_usage_fprint",
 	 vshadow_test_tools_getopt_usage_fprint );
+
+	VSHADOW_TEST_RUN(
+	 "vshadowtools_getopt_usage_fprint with line wrapping",
+	 vshadow_test_tools_getopt_usage_fprint_line_wrapping );
 
 	return( EXIT_SUCCESS );
 

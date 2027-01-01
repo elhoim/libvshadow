@@ -172,6 +172,37 @@ int vshadow_test_tools_byte_size_string_create(
 	 result,
 	 1 );
 
+	/* A remainder larger than 9 is limited to 9 (2047 = 1.999 KiB)
+	 */
+	result = byte_size_string_create(
+	          byte_size_string,
+	          32,
+	          2047,
+	          BYTE_SIZE_STRING_UNIT_MEBIBYTE,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* The 2nd character is the locale dependent decimal point
+	 */
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "byte_size_string[ 0 ]",
+	 (int) byte_size_string[ 0 ],
+	 (int) '1' );
+
+	result = system_string_compare(
+	          &( byte_size_string[ 2 ] ),
+	          _SYSTEM_STRING( "9 KiB" ),
+	          6 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
 	/* Decimal units (BYTE_SIZE_STRING_UNIT_MEGABYTE)
 	 */
 	result = byte_size_string_create(

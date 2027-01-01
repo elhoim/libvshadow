@@ -20,7 +20,9 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -30,15 +32,19 @@
 #include <stdlib.h>
 #endif
 
+#include "vshadow_test_data.h"
 #include "vshadow_test_functions.h"
 #include "vshadow_test_getopt.h"
+#include "vshadow_test_libcdata.h"
 #include "vshadow_test_libcerror.h"
 #include "vshadow_test_libvshadow.h"
 #include "vshadow_test_macros.h"
 #include "vshadow_test_memory.h"
+#include "vshadow_test_rwlock.h"
 #include "vshadow_test_unused.h"
 
 #include "../libvshadow/libvshadow_store.h"
+#include "../libvshadow/libvshadow_store_descriptor.h"
 #include "../libvshadow/libvshadow_volume.h"
 
 #if !defined( LIBVSHADOW_HAVE_BFIO )
@@ -2358,6 +2364,1498 @@ on_error:
 	return( 0 );
 }
 
+#if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
+
+/* Opens a synthetic volume stored in memory
+ * Returns 1 if successful or -1 on error
+ */
+int vshadow_test_store_open_synthetic_volume(
+     uint8_t *volume_data,
+     libbfio_handle_t **file_io_handle,
+     libvshadow_volume_t **volume,
+     libcerror_error_t **error )
+{
+	if( vshadow_test_data_create_volume(
+	     volume_data,
+	     VSHADOW_TEST_DATA_VOLUME_SIZE ) != 1 )
+	{
+		return( -1 );
+	}
+	if( libbfio_memory_range_initialize(
+	     file_io_handle,
+	     error ) != 1 )
+	{
+		return( -1 );
+	}
+	if( libbfio_memory_range_set(
+	     *file_io_handle,
+	     volume_data,
+	     VSHADOW_TEST_DATA_VOLUME_SIZE,
+	     error ) != 1 )
+	{
+		return( -1 );
+	}
+	if( libvshadow_volume_initialize(
+	     volume,
+	     error ) != 1 )
+	{
+		return( -1 );
+	}
+	if( libvshadow_volume_open_file_io_handle(
+	     *volume,
+	     *file_io_handle,
+	     LIBVSHADOW_OPEN_READ,
+	     error ) != 1 )
+	{
+		return( -1 );
+	}
+	return( 1 );
+}
+
+/* Tests reading the values and data of the stores of a synthetic volume
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_store_synthetic_volume(
+     void )
+{
+	/* The first byte of the data of the blocks at 0x30000 up to 0x40000
+	 */
+	uint8_t expected_data[ 2 ][ 4 ] = {
+		{ 0x55, 0x66, 0x66, 0xa3 },
+		{ 0xa0, 0x00, 0x66, 0x77 } };
+
+	uint8_t buffer[ 2048 ];
+	uint8_t identifier[ 16 ];
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libvshadow_block_t *block        = NULL;
+	libvshadow_store_t *store        = NULL;
+	libvshadow_volume_t *volume      = NULL;
+	uint8_t *volume_data             = NULL;
+	size64_t size                    = 0;
+	ssize_t read_count               = 0;
+	off64_t offset                   = 0;
+	off64_t original_offset          = 0;
+	off64_t relative_offset          = 0;
+	uint64_t creation_time           = 0;
+	uint32_t attribute_flags         = 0;
+	uint32_t bitmap                  = 0;
+	uint32_t flags                   = 0;
+	int block_index                  = 0;
+	int number_of_blocks             = 0;
+	int result                       = 0;
+	int store_index                  = 0;
+
+	volume_data = (uint8_t *) memory_allocate(
+	                           VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_data",
+	 volume_data );
+
+	result = vshadow_test_store_open_synthetic_volume(
+	          volume_data,
+	          &file_io_handle,
+	          &volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	for( store_index = 0;
+	     store_index < 2;
+	     store_index++ )
+	{
+		result = libvshadow_volume_get_store(
+		          volume,
+		          store_index,
+		          &store,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvshadow_store_has_in_volume_data(
+		          store,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvshadow_store_get_size(
+		          store,
+		          &size,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSHADOW_TEST_ASSERT_EQUAL_UINT64(
+		 "size",
+		 size,
+		 (uint64_t) VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+		result = libvshadow_store_get_volume_size(
+		          store,
+		          &size,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSHADOW_TEST_ASSERT_EQUAL_UINT64(
+		 "size",
+		 size,
+		 (uint64_t) VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+		result = libvshadow_store_get_identifier(
+		          store,
+		          identifier,
+		          16,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+		 "identifier[ 0 ]",
+		 identifier[ 0 ],
+		 (uint8_t) ( 0x11 + ( store_index * 0x10 ) ) );
+
+		result = libvshadow_store_get_creation_time(
+		          store,
+		          &creation_time,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSHADOW_TEST_ASSERT_EQUAL_UINT64(
+		 "creation_time",
+		 creation_time,
+		 (uint64_t) 130000000000000000ULL + store_index );
+
+		result = libvshadow_store_get_copy_identifier(
+		          store,
+		          identifier,
+		          16,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+		 "identifier[ 0 ]",
+		 identifier[ 0 ],
+		 (uint8_t) ( 0x12 + ( store_index * 0x10 ) ) );
+
+		result = libvshadow_store_get_copy_set_identifier(
+		          store,
+		          identifier,
+		          16,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+		 "identifier[ 0 ]",
+		 identifier[ 0 ],
+		 (uint8_t) ( 0x13 + ( store_index * 0x10 ) ) );
+
+		result = libvshadow_store_get_attribute_flags(
+		          store,
+		          &attribute_flags,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSHADOW_TEST_ASSERT_EQUAL_UINT32(
+		 "attribute_flags",
+		 attribute_flags,
+		 (uint32_t) 0x0042000dUL );
+
+		result = libvshadow_store_get_number_of_blocks(
+		          store,
+		          &number_of_blocks,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "number_of_blocks",
+		 number_of_blocks,
+		 2 );
+
+		result = libvshadow_store_get_block_by_index(
+		          store,
+		          1,
+		          &block,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvshadow_block_get_values(
+		          block,
+		          &original_offset,
+		          &relative_offset,
+		          &offset,
+		          &flags,
+		          &bitmap,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT64(
+		 "original_offset",
+		 (int64_t) original_offset,
+		 (int64_t) ( ( store_index == 0 ) ? 0x34000 : 0x3c000 ) );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT64(
+		 "relative_offset",
+		 (int64_t) relative_offset,
+		 (int64_t) ( ( store_index == 0 ) ? 0x38000 : 0 ) );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT64(
+		 "offset",
+		 (int64_t) offset,
+		 (int64_t) ( ( store_index == 0 ) ? 0 : 0x2c000 ) );
+
+		VSHADOW_TEST_ASSERT_EQUAL_UINT32(
+		 "flags",
+		 flags,
+		 (uint32_t) ( ( store_index == 0 ) ? 1 : 2 ) );
+
+		VSHADOW_TEST_ASSERT_EQUAL_UINT32(
+		 "bitmap",
+		 bitmap,
+		 (uint32_t) ( ( store_index == 0 ) ? 0 : 3 ) );
+
+		result = libvshadow_block_free(
+		          &block,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		for( block_index = 0;
+		     block_index < 4;
+		     block_index++ )
+		{
+			read_count = libvshadow_store_read_buffer_at_offset(
+			              store,
+			              buffer,
+			              2048,
+			              (off64_t) 0x30000 + ( block_index * 0x4000 ),
+			              &error );
+
+			VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+			 "read_count",
+			 read_count,
+			 (ssize_t) 2048 );
+
+			VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+			 "buffer[ 0 ]",
+			 buffer[ 0 ],
+			 expected_data[ store_index ][ block_index ] );
+
+			VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+			 "buffer[ 1023 ]",
+			 buffer[ 1023 ],
+			 expected_data[ store_index ][ block_index ] );
+
+			/* Only the first 1024 bytes of the block at 0x3c000 are overlayed
+			 */
+			VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+			 "buffer[ 1024 ]",
+			 buffer[ 1024 ],
+			 (uint8_t) ( ( ( store_index == 1 ) && ( block_index == 3 ) ) ? 0xa3 : expected_data[ store_index ][ block_index ] ) );
+		}
+		result = libvshadow_store_get_offset(
+		          store,
+		          &offset,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT64(
+		 "offset",
+		 (int64_t) offset,
+		 (int64_t) 0x3c800 );
+
+		result = libvshadow_store_free(
+		          &store,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSHADOW_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = libvshadow_volume_free(
+	          &volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 volume_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( block != NULL )
+	{
+		libvshadow_block_free(
+		 &block,
+		 NULL );
+	}
+	if( store != NULL )
+	{
+		libvshadow_store_free(
+		 &store,
+		 NULL );
+	}
+	if( volume != NULL )
+	{
+		libvshadow_volume_free(
+		 &volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( volume_data != NULL )
+	{
+		memory_free(
+		 volume_data );
+	}
+	return( 0 );
+}
+
+#if defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT )
+
+/* Tests the functions of a store that is missing its internal volume
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_store_missing_internal_volume(
+     void )
+{
+	uint8_t data[ 16 ];
+
+	libbfio_handle_t *file_io_handle            = NULL;
+	libcerror_error_t *error                    = NULL;
+	libvshadow_block_t *block                   = NULL;
+	libvshadow_internal_store_t *internal_store = NULL;
+	libvshadow_internal_volume_t *volume        = NULL;
+	libvshadow_store_t *store                   = NULL;
+	libvshadow_volume_t *safe_volume            = NULL;
+	uint8_t *volume_data                        = NULL;
+	size64_t size                               = 0;
+	off64_t offset                              = 0;
+	uint64_t value_64bit                        = 0;
+	uint32_t value_32bit                        = 0;
+	ssize_t read_count                          = 0;
+	int number_of_blocks                        = 0;
+	int result                                  = 0;
+
+	volume_data = (uint8_t *) memory_allocate(
+	                           VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_data",
+	 volume_data );
+
+	result = vshadow_test_store_open_synthetic_volume(
+	          volume_data,
+	          &file_io_handle,
+	          &safe_volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_volume_get_store(
+	          safe_volume,
+	          0,
+	          &store,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	internal_store = (libvshadow_internal_store_t *) store;
+
+	/* Test reading with a current offset out of bounds
+	 */
+	internal_store->current_offset = -1;
+
+	read_count = libvshadow_internal_store_read_buffer_from_file_io_handle(
+	              internal_store,
+	              file_io_handle,
+	              data,
+	              16,
+	              &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal_store->current_offset = 0;
+
+	/* Test reading and seeking without a store
+	 */
+	read_count = libvshadow_internal_store_read_buffer_from_file_io_handle(
+	              NULL,
+	              file_io_handle,
+	              data,
+	              16,
+	              &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	offset = libvshadow_internal_store_seek_offset(
+	          NULL,
+	          0,
+	          SEEK_SET,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test the functions with a missing internal volume
+	 */
+	volume                          = internal_store->internal_volume;
+	internal_store->internal_volume = NULL;
+
+	read_count = libvshadow_internal_store_read_buffer_from_file_io_handle(
+	              internal_store,
+	              file_io_handle,
+	              data,
+	              16,
+	              &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	offset = libvshadow_internal_store_seek_offset(
+	          internal_store,
+	          0,
+	          SEEK_SET,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_has_in_volume_data(
+	          store,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_get_volume_size(
+	          store,
+	          &size,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_get_identifier(
+	          store,
+	          data,
+	          16,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_get_creation_time(
+	          store,
+	          &value_64bit,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_get_copy_identifier(
+	          store,
+	          data,
+	          16,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_get_copy_set_identifier(
+	          store,
+	          data,
+	          16,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_get_attribute_flags(
+	          store,
+	          &value_32bit,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_get_number_of_blocks(
+	          store,
+	          &number_of_blocks,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_get_block_by_index(
+	          store,
+	          0,
+	          &block,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NULL(
+	 "block",
+	 block );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal_store->internal_volume = volume;
+
+	/* Clean up
+	 */
+	result = libvshadow_store_free(
+	          &store,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_volume_free(
+	          &safe_volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 volume_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( store != NULL )
+	{
+		libvshadow_store_free(
+		 &store,
+		 NULL );
+	}
+	if( safe_volume != NULL )
+	{
+		libvshadow_volume_free(
+		 &safe_volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( volume_data != NULL )
+	{
+		memory_free(
+		 volume_data );
+	}
+	return( 0 );
+}
+
+/* Tests reading the newest store of a synthetic volume with different overlay bitmaps
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_store_overlay_bitmap(
+     void )
+{
+	uint32_t bitmaps[ 3 ]        = { 0xffffffffUL, 0x00000001UL, 0x80000000UL };
+	uint8_t expected_first[ 3 ]  = { 0x77, 0x77, 0xa3 };
+	uint8_t expected_second[ 3 ] = { 0x77, 0xa3, 0xa3 };
+	uint8_t expected_last[ 3 ]   = { 0x77, 0xa3, 0x77 };
+	uint8_t buffer[ 0x4000 ];
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libvshadow_store_t *store        = NULL;
+	libvshadow_volume_t *volume      = NULL;
+	uint8_t *volume_data             = NULL;
+	ssize_t read_count               = 0;
+	int result                       = 0;
+	int test_number                  = 0;
+
+	volume_data = (uint8_t *) memory_allocate(
+	                           VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_data",
+	 volume_data );
+
+	for( test_number = 0;
+	     test_number < 3;
+	     test_number++ )
+	{
+		result = vshadow_test_store_open_synthetic_volume(
+		          volume_data,
+		          &file_io_handle,
+		          &volume,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		/* The block list is read on the first access of the store
+		 */
+		byte_stream_copy_from_uint32_little_endian(
+		 &( volume_data[ 0x18000 + 160 + 28 ] ),
+		 bitmaps[ test_number ] );
+
+		result = libvshadow_volume_get_store(
+		          volume,
+		          1,
+		          &store,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		read_count = libvshadow_store_read_buffer_at_offset(
+		              store,
+		              buffer,
+		              0x4000,
+		              0x3c000,
+		              &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+		 "read_count",
+		 read_count,
+		 (ssize_t) 0x4000 );
+
+		VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+		 "buffer[ 0 ]",
+		 buffer[ 0 ],
+		 expected_first[ test_number ] );
+
+		VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+		 "buffer[ 512 ]",
+		 buffer[ 512 ],
+		 expected_second[ test_number ] );
+
+		VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+		 "buffer[ 0x3dff ]",
+		 buffer[ 0x3dff ],
+		 (uint8_t) ( ( test_number == 0 ) ? 0x77 : 0xa3 ) );
+
+		VSHADOW_TEST_ASSERT_EQUAL_UINT8(
+		 "buffer[ 0x3e00 ]",
+		 buffer[ 0x3e00 ],
+		 expected_last[ test_number ] );
+
+		result = libvshadow_store_free(
+		          &store,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvshadow_volume_free(
+		          &volume,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libbfio_handle_free(
+		          &file_io_handle,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	memory_free(
+	 volume_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( store != NULL )
+	{
+		libvshadow_store_free(
+		 &store,
+		 NULL );
+	}
+	if( volume != NULL )
+	{
+		libvshadow_volume_free(
+		 &volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( volume_data != NULL )
+	{
+		memory_free(
+		 volume_data );
+	}
+	return( 0 );
+}
+
+/* Tests the store functions with missing store descriptor values
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_store_missing_descriptor_values(
+     void )
+{
+	uint8_t buffer[ 16 ];
+
+	libbfio_handle_t *file_io_handle                = NULL;
+	libcdata_range_list_t *range_list               = NULL;
+	libcerror_error_t *error                        = NULL;
+	libvshadow_internal_store_t *internal_store     = NULL;
+	libvshadow_store_descriptor_t *store_descriptor = NULL;
+	libvshadow_store_t *store                       = NULL;
+	libvshadow_volume_t *volume                     = NULL;
+	uint8_t *volume_data                            = NULL;
+	ssize_t read_count                              = 0;
+	int result                                      = 0;
+
+	volume_data = (uint8_t *) memory_allocate(
+	                           VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_data",
+	 volume_data );
+
+	result = vshadow_test_store_open_synthetic_volume(
+	          volume_data,
+	          &file_io_handle,
+	          &volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_volume_get_store(
+	          volume,
+	          1,
+	          &store,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	read_count = libvshadow_store_read_buffer_at_offset(
+	              store,
+	              buffer,
+	              16,
+	              0x30000,
+	              &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 16 );
+
+	internal_store   = (libvshadow_internal_store_t *) store;
+	store_descriptor = internal_store->store_descriptor;
+
+	/* Test reading with a missing block offset list
+	 */
+	range_list                          = store_descriptor->block_offset_list;
+	store_descriptor->block_offset_list = NULL;
+
+	read_count = libvshadow_store_read_buffer_at_offset(
+	              store,
+	              buffer,
+	              16,
+	              0x30000,
+	              &error );
+
+	store_descriptor->block_offset_list = range_list;
+
+	VSHADOW_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test with a missing store descriptor
+	 */
+	internal_store->store_descriptor = NULL;
+
+	result = libvshadow_store_has_in_volume_data(
+	          store,
+	          &error );
+
+	internal_store->store_descriptor = store_descriptor;
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_free(
+	          &store,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_volume_free(
+	          &volume,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 volume_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( store != NULL )
+	{
+		libvshadow_store_free(
+		 &store,
+		 NULL );
+	}
+	if( volume != NULL )
+	{
+		libvshadow_volume_free(
+		 &volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( volume_data != NULL )
+	{
+		memory_free(
+		 volume_data );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+
+/* Performs an operation on a store
+ * Returns 1 if successful or -1 on error
+ */
+int vshadow_test_store_perform_operation(
+     libvshadow_volume_t *volume,
+     libvshadow_store_t **store,
+     int operation,
+     libcerror_error_t **error )
+{
+	uint8_t buffer[ 16 ];
+
+	libvshadow_block_t *block = NULL;
+	size64_t size             = 0;
+	off64_t offset            = 0;
+	int number_of_blocks      = 0;
+	int result                = -1;
+
+	switch( operation )
+	{
+		case 0:
+			result = libvshadow_volume_get_store(
+			          volume,
+			          0,
+			          store,
+			          error );
+
+			break;
+
+		case 1:
+		case 12:
+			result = libvshadow_store_get_number_of_blocks(
+			          *store,
+			          &number_of_blocks,
+			          error );
+
+			break;
+
+		case 2:
+			result = libvshadow_store_get_block_by_index(
+			          *store,
+			          0,
+			          &block,
+			          error );
+
+			if( block != NULL )
+			{
+				libvshadow_block_free(
+				 &block,
+				 NULL );
+			}
+			break;
+
+		/* Read a block that is forwarded to the next store
+		 */
+		case 3:
+			if( libvshadow_store_read_buffer_at_offset(
+			     *store,
+			     buffer,
+			     16,
+			     0x34000,
+			     error ) == 16 )
+			{
+				result = 1;
+			}
+			break;
+
+		/* Read a block that is not defined by either of the stores
+		 */
+		case 4:
+			if( libvshadow_store_read_buffer_at_offset(
+			     *store,
+			     buffer,
+			     16,
+			     0x3c000,
+			     error ) == 16 )
+			{
+				result = 1;
+			}
+			break;
+
+		case 5:
+			if( libvshadow_store_read_buffer(
+			     *store,
+			     buffer,
+			     16,
+			     error ) == 16 )
+			{
+				result = 1;
+			}
+			break;
+
+		case 6:
+			if( libvshadow_store_seek_offset(
+			     *store,
+			     0,
+			     SEEK_SET,
+			     error ) == 0 )
+			{
+				result = 1;
+			}
+			break;
+
+		case 7:
+			result = libvshadow_store_get_offset(
+			          *store,
+			          &offset,
+			          error );
+
+			break;
+
+		case 8:
+			result = libvshadow_store_get_size(
+			          *store,
+			          &size,
+			          error );
+
+			break;
+
+		case 9:
+			result = libvshadow_store_free(
+			          store,
+			          error );
+
+			break;
+
+		case 10:
+			if( libvshadow_store_read_buffer_from_file_io_handle(
+			     *store,
+			     ( (libvshadow_internal_store_t *) *store )->file_io_handle,
+			     buffer,
+			     16,
+			     error ) == 16 )
+			{
+				result = 1;
+			}
+			break;
+
+		/* Read a block of the newest store that is filled with 0-byte values
+		 */
+		case 11:
+			if( libvshadow_store_read_buffer_at_offset(
+			     *store,
+			     buffer,
+			     16,
+			     0x34000,
+			     error ) == 16 )
+			{
+				result = 1;
+			}
+			break;
+	}
+	return( result );
+}
+
+/* Tests the store functions with failing memory and read/write lock functions
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_store_failing_functions(
+     void )
+{
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libvshadow_store_t *store        = NULL;
+	libvshadow_volume_t *volume      = NULL;
+	uint8_t *volume_data             = NULL;
+	int *fault_counter               = NULL;
+	int fault_triggered              = 0;
+	int fault_type                   = 0;
+	int operation                    = 0;
+	int result                       = 0;
+	int test_number                  = 0;
+
+	volume_data = (uint8_t *) memory_allocate(
+	                           VSHADOW_TEST_DATA_VOLUME_SIZE );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_data",
+	 volume_data );
+
+	for( operation = 0;
+	     operation < 13;
+	     operation++ )
+	{
+		for( fault_type = 0;
+		     fault_type < VSHADOW_TEST_NUMBER_OF_FAULT_TYPES;
+		     fault_type++ )
+		{
+			fault_counter = vshadow_test_get_fault_counter(
+			                 fault_type );
+
+			if( fault_counter == NULL )
+			{
+				continue;
+			}
+			test_number = 0;
+
+			do
+			{
+				/* Use a new volume so that the block descriptors are read again
+				 */
+				result = vshadow_test_store_open_synthetic_volume(
+				          volume_data,
+				          &file_io_handle,
+				          &volume,
+				          &error );
+
+				VSHADOW_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				if( operation != 0 )
+				{
+					/* Operations 11 and 12 use the newest store
+					 */
+					result = libvshadow_volume_get_store(
+					          volume,
+					          ( operation >= 11 ) ? 1 : 0,
+					          &store,
+					          &error );
+
+					VSHADOW_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 1 );
+				}
+				*fault_counter = test_number;
+
+				result = vshadow_test_store_perform_operation(
+				          volume,
+				          &store,
+				          operation,
+				          &error );
+
+				fault_triggered = ( *fault_counter == -1 );
+				*fault_counter  = -1;
+
+				if( fault_triggered != 0 )
+				{
+					VSHADOW_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 -1 );
+
+					VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+					 "error",
+					 error );
+
+					libcerror_error_free(
+					 &error );
+				}
+				else
+				{
+					VSHADOW_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 1 );
+
+					VSHADOW_TEST_ASSERT_IS_NULL(
+					 "error",
+					 error );
+				}
+				if( store != NULL )
+				{
+					result = libvshadow_store_free(
+					          &store,
+					          &error );
+
+					VSHADOW_TEST_ASSERT_EQUAL_INT(
+					 "result",
+					 result,
+					 1 );
+				}
+				result = libvshadow_volume_free(
+				          &volume,
+				          &error );
+
+				VSHADOW_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				result = libbfio_handle_free(
+				          &file_io_handle,
+				          &error );
+
+				VSHADOW_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				test_number++;
+			}
+			while( fault_triggered != 0 );
+		}
+	}
+	memory_free(
+	 volume_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( store != NULL )
+	{
+		libvshadow_store_free(
+		 &store,
+		 NULL );
+	}
+	if( volume != NULL )
+	{
+		libvshadow_volume_free(
+		 &volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( volume_data != NULL )
+	{
+		memory_free(
+		 volume_data );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_VSHADOW_TEST_MEMORY ) */
+
+#endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -2449,6 +3947,34 @@ int main(
 	 vshadow_test_store_free );
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
+
+	VSHADOW_TEST_RUN(
+	 "libvshadow_store_synthetic_volume",
+	 vshadow_test_store_synthetic_volume );
+
+#if defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT )
+
+	VSHADOW_TEST_RUN(
+	 "libvshadow_store_missing_internal_volume",
+	 vshadow_test_store_missing_internal_volume );
+
+	VSHADOW_TEST_RUN(
+	 "libvshadow_store_overlay_bitmap",
+	 vshadow_test_store_overlay_bitmap );
+
+	VSHADOW_TEST_RUN(
+	 "libvshadow_store_missing_descriptor_values",
+	 vshadow_test_store_missing_descriptor_values );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+
+	VSHADOW_TEST_RUN(
+	 "libvshadow_store_failing_functions",
+	 vshadow_test_store_failing_functions );
+
+#endif /* defined( HAVE_VSHADOW_TEST_MEMORY ) */
 	if( source != NULL )
 	{
 		result = libbfio_file_range_initialize(

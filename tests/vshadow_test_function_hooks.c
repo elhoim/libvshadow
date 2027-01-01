@@ -30,6 +30,10 @@
 #include <stdio.h>
 #endif
 
+#if defined( HAVE_TIME_H )
+#include <time.h>
+#endif
+
 #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
 #if !defined( __USE_GNU )
 #define __USE_GNU
@@ -137,6 +141,88 @@ int fclose(
 	return( vshadow_test_real_fclose(
 	         stream ) );
 }
+
+static int (*vshadow_test_real_setvbuf)( FILE *, char *, int, size_t ) = NULL;
+int vshadow_test_setvbuf_attempts_before_fail                          = -1;
+
+/* Custom setvbuf for testing function error cases
+ * Note this function might fail if compiled with optimization
+ * Returns 0 on success or a non-zero value on error
+ */
+int setvbuf(
+     FILE *stream,
+     char *buffer,
+     int mode,
+     size_t size )
+{
+	if( vshadow_test_real_setvbuf == NULL )
+	{
+		vshadow_test_real_setvbuf = dlsym(
+		                             RTLD_NEXT,
+		                             "setvbuf" );
+
+		if( vshadow_test_real_setvbuf == NULL )
+		{
+			return( EOF );
+		}
+	}
+	if( vshadow_test_setvbuf_attempts_before_fail == 0 )
+	{
+		vshadow_test_setvbuf_attempts_before_fail = -1;
+
+		return( EOF );
+	}
+	else if( vshadow_test_setvbuf_attempts_before_fail > 0 )
+	{
+		vshadow_test_setvbuf_attempts_before_fail--;
+	}
+	return( vshadow_test_real_setvbuf(
+	         stream,
+	         buffer,
+	         mode,
+	         size ) );
+}
+
+#if defined( HAVE_CLOCK_GETTIME )
+
+static int (*vshadow_test_real_clock_gettime)( clockid_t, struct timespec * ) = NULL;
+int vshadow_test_clock_gettime_attempts_before_fail                           = -1;
+
+/* Custom clock_gettime for testing function error cases
+ * Note this function might fail if compiled with optimization
+ * Returns 0 on success or -1 on error
+ */
+int clock_gettime(
+     clockid_t clock_identifier,
+     struct timespec *time_structure )
+{
+	if( vshadow_test_real_clock_gettime == NULL )
+	{
+		vshadow_test_real_clock_gettime = dlsym(
+		                                   RTLD_NEXT,
+		                                   "clock_gettime" );
+
+		if( vshadow_test_real_clock_gettime == NULL )
+		{
+			return( -1 );
+		}
+	}
+	if( vshadow_test_clock_gettime_attempts_before_fail == 0 )
+	{
+		vshadow_test_clock_gettime_attempts_before_fail = -1;
+
+		return( -1 );
+	}
+	else if( vshadow_test_clock_gettime_attempts_before_fail > 0 )
+	{
+		vshadow_test_clock_gettime_attempts_before_fail--;
+	}
+	return( vshadow_test_real_clock_gettime(
+	         clock_identifier,
+	         time_structure ) );
+}
+
+#endif /* defined( HAVE_CLOCK_GETTIME ) */
 
 #if defined( HAVE_SIGNAL_H )
 
