@@ -1289,6 +1289,445 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the error cases of the mount file entry functions
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_tools_mount_file_entry_errors(
+     void )
+{
+	uint8_t store_data[ 16 ];
+
+	libcdata_array_t *stores_array    = NULL;
+	libcerror_error_t *error          = NULL;
+	mount_file_entry_t *file_entry    = NULL;
+	mount_file_entry_t *sub_entry     = NULL;
+	mount_file_system_t *file_system  = NULL;
+	int number_of_sub_entries         = 0;
+	int result                        = 0;
+	int store_index                   = 0;
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+	int test_number                   = 0;
+#endif
+#if defined( HAVE_VSHADOW_TEST_MEMORY ) && !defined( __OPTIMIZE__ )
+	system_character_t name[ 32 ];
+#endif
+
+	/* Initialize test
+	 */
+	result = mount_file_system_initialize(
+	          &file_system,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_system_append_store(
+	          file_system,
+	          (libvshadow_store_t *) store_data,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_entry_initialize(
+	          &file_entry,
+	          file_system,
+	          _SYSTEM_STRING( "" ),
+	          0,
+	          NULL,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test get sub file entry by index with a missing path prefix
+	 */
+	result = mount_file_entry_get_sub_file_entry_by_index(
+	          file_entry,
+	          0,
+	          &sub_entry,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( WINAPI )
+	result = mount_file_system_set_path_prefix(
+	          file_system,
+	          _SYSTEM_STRING( "\\vss" ),
+	          5,
+	          &error );
+
+#else
+	result = mount_file_system_set_path_prefix(
+	          file_system,
+	          _SYSTEM_STRING( "/vss" ),
+	          5,
+	          &error );
+
+#endif
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test with a missing stores array
+	 */
+	stores_array              = file_system->stores_array;
+	file_system->stores_array = NULL;
+
+	result = mount_file_entry_get_number_of_sub_file_entries(
+	          file_entry,
+	          &number_of_sub_entries,
+	          &error );
+
+	file_system->stores_array = stores_array;
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	file_system->stores_array = NULL;
+
+	result = mount_file_entry_get_sub_file_entry_by_index(
+	          file_entry,
+	          0,
+	          &sub_entry,
+	          &error );
+
+	file_system->stores_array = stores_array;
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+
+	/* Test get sub file entry by index with malloc failing
+	 */
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		vshadow_test_malloc_attempts_before_fail = test_number;
+
+		result = mount_file_entry_get_sub_file_entry_by_index(
+		          file_entry,
+		          0,
+		          &sub_entry,
+		          &error );
+
+		if( vshadow_test_malloc_attempts_before_fail != -1 )
+		{
+			vshadow_test_malloc_attempts_before_fail = -1;
+
+			if( sub_entry != NULL )
+			{
+				mount_file_entry_free(
+				 &sub_entry,
+				 NULL );
+			}
+		}
+		else
+		{
+			VSHADOW_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			VSHADOW_TEST_ASSERT_IS_NULL(
+			 "sub_entry",
+			 sub_entry );
+
+			VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	/* Test get parent file entry with malloc failing
+	 */
+	result = mount_file_entry_get_sub_file_entry_by_index(
+	          file_entry,
+	          0,
+	          &sub_entry,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_entry_free(
+	          &file_entry,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	vshadow_test_malloc_attempts_before_fail = 0;
+
+	result = mount_file_entry_get_parent_file_entry(
+	          sub_entry,
+	          &file_entry,
+	          &error );
+
+	if( vshadow_test_malloc_attempts_before_fail != -1 )
+	{
+		vshadow_test_malloc_attempts_before_fail = -1;
+
+		if( file_entry != NULL )
+		{
+			mount_file_entry_free(
+			 &file_entry,
+			 NULL );
+		}
+	}
+	else
+	{
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSHADOW_TEST_ASSERT_IS_NULL(
+		 "file_entry",
+		 file_entry );
+
+		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+	result = mount_file_entry_free(
+	          &sub_entry,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_entry_initialize(
+	          &file_entry,
+	          file_system,
+	          _SYSTEM_STRING( "" ),
+	          0,
+	          NULL,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#endif /* defined( HAVE_VSHADOW_TEST_MEMORY ) */
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY ) && !defined( __OPTIMIZE__ )
+
+	/* Test copying the name with memcpy failing
+	 */
+	vshadow_test_memcpy_attempts_before_fail = 0;
+
+	result = mount_file_entry_initialize(
+	          &sub_entry,
+	          file_system,
+	          _SYSTEM_STRING( "vss1" ),
+	          4,
+	          NULL,
+	          &error );
+
+	if( vshadow_test_memcpy_attempts_before_fail != -1 )
+	{
+		vshadow_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		result = mount_file_entry_initialize(
+		          &sub_entry,
+		          file_system,
+		          _SYSTEM_STRING( "vss1" ),
+		          4,
+		          NULL,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+
+	vshadow_test_memcpy_attempts_before_fail = 0;
+
+	result = mount_file_entry_get_name(
+	          sub_entry,
+	          name,
+	          32,
+	          &error );
+
+	if( vshadow_test_memcpy_attempts_before_fail != -1 )
+	{
+		vshadow_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+	result = mount_file_entry_free(
+	          &sub_entry,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#endif /* defined( HAVE_VSHADOW_TEST_MEMORY ) && !defined( __OPTIMIZE__ ) */
+
+	/* Test with more than 999 stores
+	 */
+	for( store_index = 1;
+	     store_index < 1000;
+	     store_index++ )
+	{
+		result = mount_file_system_append_store(
+		          file_system,
+		          (libvshadow_store_t *) store_data,
+		          &error );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	result = mount_file_entry_get_number_of_sub_file_entries(
+	          file_entry,
+	          &number_of_sub_entries,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = mount_file_entry_free(
+	          &file_entry,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_system_free(
+	          &file_system,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( sub_entry != NULL )
+	{
+		mount_file_entry_free(
+		 &sub_entry,
+		 NULL );
+	}
+	if( file_entry != NULL )
+	{
+		mount_file_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	if( file_system != NULL )
+	{
+		mount_file_system_free(
+		 &file_system,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1311,6 +1750,10 @@ int main(
 	VSHADOW_TEST_RUN(
 	 "mount_file_entry_operations",
 	 vshadow_test_tools_mount_file_entry_operations );
+
+	VSHADOW_TEST_RUN(
+	 "mount_file_entry_errors",
+	 vshadow_test_tools_mount_file_entry_errors );
 
 	return( EXIT_SUCCESS );
 

@@ -35,6 +35,7 @@
 #include <stdlib.h>
 #endif
 
+#include "vshadow_test_function_hooks.h"
 #include "vshadow_test_libcerror.h"
 #include "vshadow_test_macros.h"
 #include "vshadow_test_unused.h"
@@ -340,6 +341,65 @@ on_error:
 	return( 0 );
 }
 
+#if defined( VSHADOW_TEST_FUNCTION_HOOKS )
+
+/* Tests the vshadowtools_output_initialize function with setvbuf failing
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_tools_output_initialize_failing_setvbuf(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int attempts             = 0;
+	int result               = 0;
+	int test_number          = 0;
+
+	/* Test with setvbuf failing for stdout and for stderr
+	 */
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		vshadow_test_setvbuf_attempts_before_fail = test_number;
+
+		result = vshadowtools_output_initialize(
+		          _IONBF,
+		          &error );
+
+		attempts = vshadow_test_setvbuf_attempts_before_fail;
+
+		vshadow_test_setvbuf_attempts_before_fail = -1;
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "attempts",
+		 attempts,
+		 -1 );
+
+		VSHADOW_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+#endif /* defined( VSHADOW_TEST_FUNCTION_HOOKS ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -366,6 +426,14 @@ int main(
 	VSHADOW_TEST_RUN(
 	 "vshadowtools_output_version_fprint",
 	 vshadow_test_tools_output_version_fprint );
+
+#if defined( VSHADOW_TEST_FUNCTION_HOOKS )
+
+	VSHADOW_TEST_RUN(
+	 "vshadowtools_output_initialize with setvbuf failing",
+	 vshadow_test_tools_output_initialize_failing_setvbuf );
+
+#endif /* defined( VSHADOW_TEST_FUNCTION_HOOKS ) */
 
 	return( EXIT_SUCCESS );
 

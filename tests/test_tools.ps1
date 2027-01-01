@@ -1,6 +1,6 @@
 # Tests tools functions and types.
 
-$ToolsTests = "byte_size_string debug_handle getopt info_handle mount_file_entry mount_file_system mount_handle output signal"
+$ToolsTests = "byte_size_string debug_handle getopt info_handle mount_file_entry mount_file_system mount_fuse mount_handle output signal vshadowdebug vshadowinfo vshadowmount"
 $OptionSets = "offset" -split " "
 
 . .\test_functions.ps1

@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "vshadow_test_libcdata.h"
 #include "vshadow_test_libcerror.h"
 #include "vshadow_test_libvshadow.h"
 #include "vshadow_test_macros.h"
@@ -1094,6 +1095,200 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the sub node and leaf value index bounds checks of a block tree node
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_block_tree_node_index_out_of_bounds(
+     void )
+{
+	libcdata_array_t *sub_nodes_array         = NULL;
+	libcerror_error_t *error                  = NULL;
+	libvshadow_block_descriptor_t *descriptor = NULL;
+	libvshadow_block_tree_node_t *node        = NULL;
+	libvshadow_block_tree_node_t *sub_node    = NULL;
+	off64_t node_offset                       = 0;
+	int result                                = 0;
+
+	result = libvshadow_block_tree_node_initialize(
+	          &node,
+	          0,
+	          0x100000,
+	          0x4000,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* A sub node size of 1 makes the index the same as the offset, where the lower
+	 * 32-bit of the index are those of an existing sub node
+	 */
+	node->end_offset    = (off64_t) INT64_MAX;
+	node->size          = (off64_t) INT64_MAX;
+	node->sub_node_size = 1;
+
+	/* Sub nodes can only be retrieved from a branch node
+	 */
+	node->is_leaf_node = 0;
+
+	result = libvshadow_block_tree_node_get_sub_node_at_offset(
+	          node,
+	          (off64_t) 0x100000000LL,
+	          &sub_node,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_block_tree_node_set_sub_node_at_offset(
+	          node,
+	          (off64_t) 0x100000000LL,
+	          NULL,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	node->is_leaf_node = 1;
+
+	result = libvshadow_block_tree_node_get_leaf_value_at_offset(
+	          node,
+	          (off64_t) 0x100000000LL,
+	          &descriptor,
+	          &node_offset,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_block_tree_node_set_leaf_value_at_offset(
+	          node,
+	          (off64_t) 0x100000000LL,
+	          NULL,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test setting a value with a missing sub nodes array
+	 */
+	node->end_offset      = 0x100000;
+	node->size            = 0x100000;
+	node->sub_node_size   = 0x4000;
+	sub_nodes_array       = node->sub_nodes_array;
+	node->sub_nodes_array = NULL;
+
+	node->is_leaf_node = 0;
+
+	result = libvshadow_block_tree_node_set_sub_node_at_offset(
+	          node,
+	          0,
+	          NULL,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	node->is_leaf_node = 1;
+
+	result = libvshadow_block_tree_node_set_leaf_value_at_offset(
+	          node,
+	          0,
+	          NULL,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	node->sub_nodes_array = sub_nodes_array;
+
+	result = libvshadow_block_tree_node_free(
+	          &node,
+	          NULL,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( node != NULL )
+	{
+		if( node->sub_nodes_array == NULL )
+		{
+			node->sub_nodes_array = sub_nodes_array;
+		}
+		libvshadow_block_tree_node_free(
+		 &node,
+		 NULL,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
 
 /* The main program
@@ -1112,6 +1307,10 @@ int main(
 	VSHADOW_TEST_UNREFERENCED_PARAMETER( argv )
 
 #if defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT )
+
+	VSHADOW_TEST_RUN(
+	 "libvshadow_block_tree_node_index_out_of_bounds",
+	 vshadow_test_block_tree_node_index_out_of_bounds );
 
 	VSHADOW_TEST_RUN(
 	 "libvshadow_block_tree_node_initialize",

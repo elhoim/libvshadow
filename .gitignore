@@ -168,9 +168,13 @@ stamp-h[1-9]
 /tests/vshadow_test_tools_info_handle
 /tests/vshadow_test_tools_mount_file_entry
 /tests/vshadow_test_tools_mount_file_system
+/tests/vshadow_test_tools_mount_fuse
 /tests/vshadow_test_tools_mount_handle
 /tests/vshadow_test_tools_output
 /tests/vshadow_test_tools_signal
+/tests/vshadow_test_tools_vshadowdebug
+/tests/vshadow_test_tools_vshadowinfo
+/tests/vshadow_test_tools_vshadowmount
 /tests/vshadow_test_volume
 
 # Local library dependencies specific files

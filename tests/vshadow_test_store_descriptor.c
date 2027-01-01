@@ -3858,6 +3858,515 @@ on_error:
 	return( 0 );
 }
 
+/* The function is not declared in libvshadow_store_descriptor.h
+ */
+int libvshadow_store_descriptor_get_block_range_at_offset(
+     libvshadow_store_descriptor_t *store_descriptor,
+     off64_t offset,
+     int active_store_descriptor_index,
+     libvshadow_block_descriptor_t **block_descriptor,
+     size_t *block_size,
+     int *in_block_descriptor_list,
+     off64_t *block_descriptor_offset,
+     libcerror_error_t **error );
+
+/* Tests the error cases of the libvshadow_store_descriptor_get_block_range_at_offset
+ * and libvshadow_store_descriptor_get_reverse_block_range_at_offset functions
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_store_descriptor_get_block_range_errors(
+     void )
+{
+	libcdata_range_list_t *range_list               = NULL;
+	libcerror_error_t *error                        = NULL;
+	libvshadow_block_descriptor_t *block_descriptor = NULL;
+	libvshadow_store_descriptor_t *store_descriptor = NULL;
+	size_t block_size                               = 0;
+	off64_t block_descriptor_offset                 = 0;
+	int in_block_descriptor_list                    = 0;
+	int in_current_bitmap                           = 0;
+	int in_previous_bitmap                          = 0;
+	int in_reverse_block_descriptor_list            = 0;
+	int result                                      = 0;
+
+	result = libvshadow_store_descriptor_initialize(
+	          &store_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_store_descriptor_get_block_range_at_offset(
+	          NULL,
+	          0,
+	          0,
+	          &block_descriptor,
+	          &block_size,
+	          &in_block_descriptor_list,
+	          &block_descriptor_offset,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_descriptor_get_block_range_at_offset(
+	          store_descriptor,
+	          0,
+	          0,
+	          NULL,
+	          &block_size,
+	          &in_block_descriptor_list,
+	          &block_descriptor_offset,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_descriptor_get_block_range_at_offset(
+	          store_descriptor,
+	          0,
+	          0,
+	          &block_descriptor,
+	          NULL,
+	          &in_block_descriptor_list,
+	          &block_descriptor_offset,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_descriptor_get_block_range_at_offset(
+	          store_descriptor,
+	          0,
+	          0,
+	          &block_descriptor,
+	          &block_size,
+	          NULL,
+	          &block_descriptor_offset,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_descriptor_get_block_range_at_offset(
+	          store_descriptor,
+	          0,
+	          0,
+	          &block_descriptor,
+	          &block_size,
+	          &in_block_descriptor_list,
+	          NULL,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Without a forward block tree
+	 */
+	result = libvshadow_store_descriptor_get_block_range_at_offset(
+	          store_descriptor,
+	          0,
+	          0,
+	          &block_descriptor,
+	          &block_size,
+	          &in_block_descriptor_list,
+	          &block_descriptor_offset,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Without a reverse block tree
+	 */
+	result = libvshadow_store_descriptor_get_reverse_block_range_at_offset(
+	          store_descriptor,
+	          0,
+	          &in_reverse_block_descriptor_list,
+	          &in_current_bitmap,
+	          &in_previous_bitmap,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_block_tree_initialize(
+	          &( store_descriptor->reverse_block_tree ),
+	          0x100000,
+	          0x4000,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Without a block offset list
+	 */
+	range_list                          = store_descriptor->block_offset_list;
+	store_descriptor->block_offset_list = NULL;
+
+	result = libvshadow_store_descriptor_get_reverse_block_range_at_offset(
+	          store_descriptor,
+	          0,
+	          &in_reverse_block_descriptor_list,
+	          &in_current_bitmap,
+	          &in_previous_bitmap,
+	          &error );
+
+	store_descriptor->block_offset_list = range_list;
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Without a previous block offset list
+	 */
+	range_list                                     = store_descriptor->previous_block_offset_list;
+	store_descriptor->previous_block_offset_list   = NULL;
+	store_descriptor->store_previous_bitmap_offset = 0x4000;
+
+	result = libvshadow_store_descriptor_get_reverse_block_range_at_offset(
+	          store_descriptor,
+	          0,
+	          &in_reverse_block_descriptor_list,
+	          &in_current_bitmap,
+	          &in_previous_bitmap,
+	          &error );
+
+	store_descriptor->previous_block_offset_list = range_list;
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvshadow_store_descriptor_free(
+	          &store_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( store_descriptor != NULL )
+	{
+		libvshadow_store_descriptor_free(
+		 &store_descriptor,
+		 NULL );
+	}
+	return( 0 );
+}
+
+static const uint8_t vshadow_test_store_descriptor_vss_identifier[ 16 ] = {
+	0x6b, 0x87, 0x08, 0x38, 0x76, 0xc1, 0x48, 0x4e,
+	0xb7, 0xae, 0x04, 0x04, 0x6e, 0x6c, 0xc7, 0x52
+};
+
+/* Tests the libvshadow_store_descriptor_read_store_bitmap function with a range
+ * that continues until the end of the bitmap
+ * Returns 1 if successful or 0 if not
+ */
+int vshadow_test_store_descriptor_read_store_bitmap_last_range(
+     void )
+{
+	libbfio_handle_t *file_io_handle                = NULL;
+	libcerror_error_t *error                        = NULL;
+	libvshadow_store_descriptor_t *store_descriptor = NULL;
+	intptr_t *value                                 = NULL;
+	uint8_t *block_data                             = NULL;
+	off64_t bitmap_offset                           = 0;
+	off64_t next_offset                             = 0;
+	uint64_t range_offset                           = 0;
+	uint64_t range_size                             = 0;
+	int fault_triggered                             = 0;
+	int result                                      = 0;
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+	int test_number                                 = 0;
+#endif
+
+	block_data = (uint8_t *) memory_allocate(
+	                          0x4000 );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "block_data",
+	 block_data );
+
+	/* A store bitmap block of which the last bit is set
+	 */
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memset",
+	 memory_set(
+	  block_data,
+	  0,
+	  0x4000 ) );
+
+	VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy",
+	 memory_copy(
+	  block_data,
+	  vshadow_test_store_descriptor_vss_identifier,
+	  16 ) );
+
+	block_data[ 16 ]     = 1;
+	block_data[ 20 ]     = 6;
+	block_data[ 0x3fff ] = 0x80;
+
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          block_data,
+	          0x4000,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_handle_open(
+	          file_io_handle,
+	          LIBBFIO_OPEN_READ,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvshadow_store_descriptor_initialize(
+	          &store_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test with each of the memory allocations failing, until the read succeeds
+	 */
+	do
+	{
+		bitmap_offset = 0;
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+		vshadow_test_malloc_attempts_before_fail = test_number;
+#endif
+		result = libvshadow_store_descriptor_read_store_bitmap(
+		          store_descriptor,
+		          file_io_handle,
+		          0,
+		          store_descriptor->block_offset_list,
+		          &bitmap_offset,
+		          &next_offset,
+		          &error );
+
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+		fault_triggered = ( vshadow_test_malloc_attempts_before_fail == -1 );
+
+		vshadow_test_malloc_attempts_before_fail = -1;
+#endif
+		if( fault_triggered != 0 )
+		{
+			VSHADOW_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			VSHADOW_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+#if defined( HAVE_VSHADOW_TEST_MEMORY )
+		test_number++;
+#endif
+	}
+	while( fault_triggered != 0 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* The bitmap contains 130048 bits of 0x4000 bytes each, of which the last is set
+	 */
+	VSHADOW_TEST_ASSERT_EQUAL_INT64(
+	 "bitmap_offset",
+	 (int64_t) bitmap_offset,
+	 (int64_t) 130048 * 0x4000 );
+
+	result = libcdata_range_list_get_range_at_offset(
+	          store_descriptor->block_offset_list,
+	          (uint64_t) 130047 * 0x4000,
+	          &range_offset,
+	          &range_size,
+	          &value,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_UINT64(
+	 "range_offset",
+	 range_offset,
+	 (uint64_t) 130047 * 0x4000 );
+
+	VSHADOW_TEST_ASSERT_EQUAL_UINT64(
+	 "range_size",
+	 range_size,
+	 (uint64_t) 0x4000 );
+
+	result = libvshadow_store_descriptor_free(
+	          &store_descriptor,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSHADOW_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 block_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( store_descriptor != NULL )
+	{
+		libvshadow_store_descriptor_free(
+		 &store_descriptor,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( block_data != NULL )
+	{
+		memory_free(
+		 block_data );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT ) */
 
 /* The main program
@@ -3876,6 +4385,14 @@ int main(
 	VSHADOW_TEST_UNREFERENCED_PARAMETER( argv )
 
 #if defined( __GNUC__ ) && !defined( LIBVSHADOW_DLL_IMPORT )
+
+	VSHADOW_TEST_RUN(
+	 "libvshadow_store_descriptor_read_store_bitmap_last_range",
+	 vshadow_test_store_descriptor_read_store_bitmap_last_range );
+
+	VSHADOW_TEST_RUN(
+	 "libvshadow_store_descriptor_get_block_range_errors",
+	 vshadow_test_store_descriptor_get_block_range_errors );
 
 	VSHADOW_TEST_RUN(
 	 "libvshadow_store_descriptor_initialize",
